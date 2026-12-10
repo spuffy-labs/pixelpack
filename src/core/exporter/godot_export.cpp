@@ -1,5 +1,6 @@
 #include "core/exporter/atlas_export.hpp"
 #include "core/exporter/frame_geometry.hpp"
+#include "core/utf8.hpp"
 #include <utility>
 
 namespace pixelpack
@@ -27,7 +28,7 @@ namespace pixelpack
 
         [[nodiscard]] std::string MakeHeader(const std::string_view type, const std::filesystem::path &file, const std::string &imageName)
         {
-            const auto image {std::filesystem::path {imageName}.lexically_relative(file.parent_path()).generic_string()};
+            const auto image {ConvertToGenericUtf8(ConvertFromUtf8(imageName).lexically_relative(file.parent_path()))};
             return std::format("[gd_resource type=\"{}\" format=3]\n\n[ext_resource type=\"Texture2D\" path=\"{}\" id=\"1_atlas\"]\n\n[resource]\n", type, image);
         }
 
@@ -84,8 +85,8 @@ namespace pixelpack
             const auto &sprite {input.sprites[idx]};
             const auto &placement {input.layout.placements[idx]};
             const auto &imageName {input.imageNames[placement.sheet]};
-            const auto path {std::filesystem::path {sprite.name}.replace_extension(kResourceExtension)};
-            const auto file {std::filesystem::path {input.dataName} / path};
+            const auto path {ConvertFromUtf8(sprite.name).replace_extension(kResourceExtension)};
+            const auto file {ConvertFromUtf8(input.dataName) / path};
             const auto header {MakeHeader(sprite.slice ? "StyleBoxTexture" : "AtlasTexture", file, imageName)};
 
             files.push_back({.path = path, .text = header + (sprite.slice ? MakeStyleBox(sprite, placement.rect, *sprite.slice) : MakeAtlasTexture(sprite, placement.rect, input.trim))});

@@ -1,5 +1,5 @@
 #include "gui/app/application.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include <utility>
 
 namespace pixelpack::gui

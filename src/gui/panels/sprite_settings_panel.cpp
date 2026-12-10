@@ -1,6 +1,6 @@
 #include "gui/panels/sprite_settings_panel.hpp"
 #include "gui/panels/slice_panel.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include "gui/shell/panes.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"

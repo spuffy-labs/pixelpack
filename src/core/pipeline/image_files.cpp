@@ -1,5 +1,6 @@
 #include "core/pipeline/image_files.hpp"
 #include "core/texture/texture.hpp"
+#include "core/utf8.hpp"
 #include <cctype>
 #include <iterator>
 #include <system_error>
@@ -30,7 +31,7 @@ namespace pixelpack
                 return static_cast<char>(std::tolower(character));
             };
 
-            auto extension {path.extension().string()};
+            auto extension {ConvertToUtf8(path.extension())};
             std::ranges::transform(extension, extension.begin(), ToLower);
             return extension;
         }
@@ -58,8 +59,8 @@ namespace pixelpack
                 return false;
             }
 
-            const auto name {path.stem().string()};
-            const auto base {output.filename().string()};
+            const auto name {ConvertToUtf8(path.stem())};
+            const auto base {ConvertToUtf8(output.filename())};
 
             if (!name.starts_with(base) || !HasTextureExtension(path) || !IsSheetSuffix(std::string_view {name}.substr(base.size())))
             {
@@ -85,13 +86,13 @@ namespace pixelpack
 
                 if (iterator->is_regular_file(ignored) && IsImageFile(path) && !IsOutputImage(path, output))
                 {
-                    files.push_back({.name = std::filesystem::relative(path, dir).generic_string(), .path = path});
+                    files.push_back({.name = ConvertToGenericUtf8(std::filesystem::relative(path, dir)), .path = path});
                 }
             }
 
             if (error)
             {
-                return std::unexpected(std::format("cannot read {}: {}", dir.string(), error.message()));
+                return std::unexpected(std::format("cannot read {}: {}", ConvertToUtf8(dir), error.message()));
             }
 
             return files;
@@ -156,7 +157,7 @@ namespace pixelpack
 
         if (duplicate != files.end())
         {
-            return std::unexpected(std::format("two sprites are named {}: {} and {}", duplicate->name, duplicate->path.string(), std::next(duplicate)->path.string()));
+            return std::unexpected(std::format("two sprites are named {}: {} and {}", duplicate->name, ConvertToUtf8(duplicate->path), ConvertToUtf8(std::next(duplicate)->path)));
         }
 
         return files;

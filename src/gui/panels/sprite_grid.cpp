@@ -1,6 +1,6 @@
 #include "gui/panels/sprite_panel.hpp"
 #include "gui/panels/sprite_preview.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"
 #include <cmath>

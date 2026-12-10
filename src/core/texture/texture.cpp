@@ -1,4 +1,5 @@
 #include "core/texture/texture.hpp"
+#include "core/utf8.hpp"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO
 #include <stb/stb_image_write.h>
@@ -235,14 +236,14 @@ namespace pixelpack
 
         if (!file)
         {
-            return std::unexpected("cannot open " + path.string());
+            return std::unexpected("cannot open " + ConvertToUtf8(path));
         }
 
         file.write(reinterpret_cast<const char *>(bytes->data()), std::ssize(*bytes));
 
         if (!file)
         {
-            return std::unexpected("cannot write " + path.string());
+            return std::unexpected("cannot write " + ConvertToUtf8(path));
         }
 
         return {};

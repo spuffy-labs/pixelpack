@@ -1,6 +1,6 @@
 #include "gui/app/document.hpp"
 #include "core/pipeline/image_files.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include <chrono>
 
 namespace pixelpack::gui

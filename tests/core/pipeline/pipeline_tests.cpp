@@ -49,6 +49,19 @@ TEST_CASE("RunPack supports the hash layout")
     CHECK(json["frames"].contains("sub/b.PNG"));
 }
 
+TEST_CASE("RunPack writes non-ASCII sprite and image names as UTF-8")
+{
+    const pixelpack::test::TempDir dir {"pixelpack-pipeline-utf8"};
+    WriteSprite(dir.GetPath() / "in" / std::filesystem::path {u8"città"} / std::filesystem::path {u8"perché.png"}, 4, 4, 10);
+
+    const auto report {pixelpack::RunPack(MakeProjectSettings(dir.GetPath() / "in", dir.GetPath() / std::filesystem::path {u8"atlante-ü"}))};
+
+    REQUIRE(report.has_value());
+    const auto json = nlohmann::json::parse(pixelpack::test::ReadText(report->dataPaths[0]));
+    CHECK(json["frames"][0]["filename"] == "città/perché.png");
+    CHECK(json["meta"]["image"] == "atlante-ü.png");
+}
+
 TEST_CASE("RunPack is deterministic")
 {
     const pixelpack::test::TempDir dir {"pixelpack-pipeline-deterministic"};

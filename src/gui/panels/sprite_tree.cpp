@@ -2,6 +2,7 @@
 #include "gui/panels/sprite_search.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"
+#include "core/utf8.hpp"
 #include <imgui_internal.h>
 
 namespace pixelpack::gui
@@ -150,9 +151,9 @@ namespace pixelpack::gui
         {
             ImGui::PushID(folder.name.c_str());
 
-            if (DrawEntry(folder.name.c_str(), dir / folder.name, true, context))
+            if (DrawEntry(folder.name.c_str(), dir / ConvertFromUtf8(folder.name), true, context))
             {
-                DrawSpriteTree(folder, dir / folder.name, context);
+                DrawSpriteTree(folder, dir / ConvertFromUtf8(folder.name), context);
                 ImGui::TreePop();
             }
 
@@ -162,7 +163,7 @@ namespace pixelpack::gui
         for (const auto &file : tree.files)
         {
             ImGui::PushID(file.c_str());
-            static_cast<void>(DrawEntry(file.c_str(), dir / file, false, context));
+            static_cast<void>(DrawEntry(file.c_str(), dir / ConvertFromUtf8(file), false, context));
             ImGui::PopID();
         }
     }
@@ -171,7 +172,7 @@ namespace pixelpack::gui
     {
         for (const auto &folder : tree.folders)
         {
-            DrawMatches(folder, dir / folder.name, prefix + folder.name + '/', context);
+            DrawMatches(folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/', context);
         }
 
         for (const auto &file : tree.files)
@@ -181,7 +182,7 @@ namespace pixelpack::gui
             if (IsMatch(relative, context.filter))
             {
                 ImGui::PushID(relative.c_str());
-                static_cast<void>(DrawEntry(relative.c_str(), dir / file, false, context));
+                static_cast<void>(DrawEntry(relative.c_str(), dir / ConvertFromUtf8(file), false, context));
                 ImGui::PopID();
             }
         }

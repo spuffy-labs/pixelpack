@@ -2,6 +2,7 @@
 #include "core/packing/atlas.hpp"
 #include "core/packing/shape.hpp"
 #include "core/pipeline/image_files.hpp"
+#include "core/utf8.hpp"
 
 namespace pixelpack
 {
@@ -46,7 +47,7 @@ namespace pixelpack
             {
                 if (!std::filesystem::is_directory(folder))
                 {
-                    return std::unexpected("smart folder is not a directory: " + folder.string());
+                    return std::unexpected("smart folder is not a directory: " + ConvertToUtf8(folder));
                 }
             }
 
@@ -79,7 +80,7 @@ namespace pixelpack
             {
                 if (const auto valid {ValidateSpriteScale(scale)}; !valid)
                 {
-                    return std::unexpected(std::format("{}: {}", target.string(), valid.error()));
+                    return std::unexpected(std::format("{}: {}", ConvertToUtf8(target), valid.error()));
                 }
             }
 
@@ -92,7 +93,7 @@ namespace pixelpack
 
                 if (const auto valid {ValidateNineSlice(*slice)}; !valid)
                 {
-                    return std::unexpected(std::format("{}: {}", target.string(), valid.error()));
+                    return std::unexpected(std::format("{}: {}", ConvertToUtf8(target), valid.error()));
                 }
             }
 
@@ -176,7 +177,7 @@ namespace pixelpack
 
             if (const auto valid {slice ? ValidateNineSlice(*slice, fileW, fileH) : std::expected<void, std::string> {}}; !valid)
             {
-                return std::unexpected(std::format("{}: {}", file.path.string(), valid.error()));
+                return std::unexpected(std::format("{}: {}", ConvertToUtf8(file.path), valid.error()));
             }
 
             const auto isUnscaled {settings.scale == kMaxScale && spriteScale == 1.0};

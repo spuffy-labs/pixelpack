@@ -1,6 +1,6 @@
 #define NOMINMAX
 #include "gui/platform/file_dialogs.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include <pfd/portable-file-dialogs.h>
 #include <utility>
 

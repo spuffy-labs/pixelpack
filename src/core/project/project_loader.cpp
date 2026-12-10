@@ -1,5 +1,6 @@
 #include "core/project/project.hpp"
 #include "core/project/settings.hpp"
+#include "core/utf8.hpp"
 #include <toml++/toml.hpp>
 #include <utility>
 
@@ -156,7 +157,7 @@ namespace pixelpack
                     return std::format("'{}': {}", key.str(), valid.error());
                 }
 
-                target.insert_or_assign(MakeSpriteKey(baseDir / std::filesystem::path {key.str()}), *scale);
+                target.insert_or_assign(MakeSpriteKey(baseDir / ConvertFromUtf8(key.str())), *scale);
             }
 
             return std::nullopt;
@@ -315,7 +316,7 @@ namespace pixelpack
                     return std::format("sprite-slices '{}': {}", key.str(), slice.error());
                 }
 
-                target.insert_or_assign(MakeSpriteKey(baseDir / std::filesystem::path {key.str()}), *slice);
+                target.insert_or_assign(MakeSpriteKey(baseDir / ConvertFromUtf8(key.str())), *slice);
             }
 
             return std::nullopt;
@@ -418,18 +419,18 @@ namespace pixelpack
         {
             for (const auto &folder : paths.smartFolders)
             {
-                smartFolders.push_back((baseDir / folder).lexically_normal());
+                smartFolders.push_back((baseDir / ConvertFromUtf8(folder)).lexically_normal());
             }
         }
     }
 
     std::expected<ProjectSettings, std::string> LoadProject(const std::filesystem::path &path)
     {
-        const auto parsed {toml::parse_file(path.string())};
+        const auto parsed {toml::parse_file(ConvertToUtf8(path))};
 
         if (!parsed)
         {
-            return std::unexpected(std::format("{}: {}", path.string(), parsed.error().description()));
+            return std::unexpected(std::format("{}: {}", ConvertToUtf8(path), parsed.error().description()));
         }
 
         const auto baseDir {path.parent_path()};
@@ -438,11 +439,11 @@ namespace pixelpack
 
         if (const auto error {ReadSettings(parsed.table(), baseDir, settings, paths)})
         {
-            return std::unexpected(std::format("{}: {}", path.string(), *error));
+            return std::unexpected(std::format("{}: {}", ConvertToUtf8(path), *error));
         }
 
         AddSmartFolders(paths, baseDir, settings.smartFolders);
-        settings.output = (baseDir / (paths.output.empty() ? path.stem() : std::filesystem::path {paths.output})).lexically_normal();
+        settings.output = (baseDir / (paths.output.empty() ? path.stem() : ConvertFromUtf8(paths.output))).lexically_normal();
         return settings;
     }
 }

@@ -1,6 +1,6 @@
 #include "gui/app/document.hpp"
 #include "core/pipeline/image_files.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include <algorithm>
 #include <span>
 #include <system_error>
@@ -28,12 +28,12 @@ namespace pixelpack::gui
         {
             for (const auto &folder : tree.folders)
             {
-                AppendSpritePaths(folder, dir / folder.name, paths);
+                AppendSpritePaths(folder, dir / ConvertFromUtf8(folder.name), paths);
             }
 
             for (const auto &file : tree.files)
             {
-                paths.push_back(dir / file);
+                paths.push_back(dir / ConvertFromUtf8(file));
             }
         }
 

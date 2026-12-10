@@ -1,4 +1,5 @@
 #include "gui/panels/sprite_search.hpp"
+#include "core/utf8.hpp"
 #include <algorithm>
 #include <cctype>
 
@@ -41,14 +42,14 @@ namespace pixelpack::gui
     {
         for (const auto &folder : tree.folders)
         {
-            CollectMatches(folder, dir / folder.name, prefix + folder.name + '/', filter, matches);
+            CollectMatches(folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/', filter, matches);
         }
 
         for (const auto &file : tree.files)
         {
             if (IsMatch(prefix + file, filter))
             {
-                matches.push_back(dir / file);
+                matches.push_back(dir / ConvertFromUtf8(file));
             }
         }
     }

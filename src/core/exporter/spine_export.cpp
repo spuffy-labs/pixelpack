@@ -1,5 +1,6 @@
 #include "core/exporter/atlas_export.hpp"
 #include "core/exporter/frame_geometry.hpp"
+#include "core/utf8.hpp"
 #include <utility>
 
 namespace pixelpack
@@ -49,7 +50,7 @@ namespace pixelpack
             const auto &offset {geometry.offset};
             const auto isWhole {offset == Point {} && geometry.source.w == sprite.image.w && geometry.source.h == sprite.image.h};
 
-            text += std::format("{}\n", std::filesystem::path {sprite.name}.replace_extension().generic_string());
+            text += std::format("{}\n", ConvertToGenericUtf8(ConvertFromUtf8(sprite.name).replace_extension()));
             text += std::format("  bounds: {}\n", FormatInsets(placement.rect.x, placement.rect.y, sprite.image.w, sprite.image.h));
 
             if (!isWhole)
