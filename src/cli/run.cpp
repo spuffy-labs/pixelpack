@@ -2,6 +2,7 @@
 #include "core/pipeline/pipeline.hpp"
 #include "core/project/settings.hpp"
 #include "core/version.hpp"
+#include "core/utf8.hpp"
 #include <CLI/CLI.hpp>
 #include <algorithm>
 #include <array>
@@ -188,12 +189,12 @@ namespace pixelpack::cli
 
             for (std::size_t idx {0}; idx < report->sheets.size(); ++idx)
             {
-                std::println(out, "  {} ({}x{})", report->imagePaths[idx].string(), report->sheets[idx].w, report->sheets[idx].h);
+                std::println(out, "  {} ({}x{})", ConvertToUtf8(report->imagePaths[idx]), report->sheets[idx].w, report->sheets[idx].h);
             }
 
             for (const auto &path : report->dataPaths)
             {
-                std::println(out, "  {}", path.string());
+                std::println(out, "  {}", ConvertToUtf8(path));
             }
 
             return 0;

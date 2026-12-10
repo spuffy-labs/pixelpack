@@ -1,4 +1,5 @@
 #include "core/image/image.hpp"
+#include "core/utf8.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_STDIO
 #include <stb/stb_image.h>
@@ -31,11 +32,11 @@ namespace pixelpack
 
         if (!file)
         {
-            return std::unexpected("cannot open " + path.string());
+            return std::unexpected("cannot open " + ConvertToUtf8(path));
         }
 
         const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(file), {});
-        const auto AddPath = [&path](const std::string &error) { return path.string() + ": " + error; };
+        const auto AddPath = [&path](const std::string &error) { return ConvertToUtf8(path) + ": " + error; };
         return DecodeImage(bytes).transform_error(AddPath);
     }
 }

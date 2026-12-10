@@ -1,5 +1,5 @@
 #include "gui/app/application.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include "gui/shell/menus.hpp"
 #include "gui/shell/status_bar.hpp"
 #include "gui/shell/top_bar.hpp"

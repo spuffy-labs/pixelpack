@@ -1,5 +1,6 @@
 #include "core/exporter/atlas_export.hpp"
 #include "core/pipeline/pipeline.hpp"
+#include "core/utf8.hpp"
 #include <fstream>
 #include <system_error>
 #include <utility>
@@ -52,14 +53,14 @@ namespace pixelpack
 
             if (!file)
             {
-                return std::unexpected("cannot open " + path.string());
+                return std::unexpected("cannot open " + ConvertToUtf8(path));
             }
 
             file << text;
 
             if (!file)
             {
-                return std::unexpected("cannot write " + path.string());
+                return std::unexpected("cannot write " + ConvertToUtf8(path));
             }
 
             return {};
@@ -79,7 +80,7 @@ namespace pixelpack
 
             if (error)
             {
-                return std::unexpected(std::format("cannot create {}: {}", dir.string(), error.message()));
+                return std::unexpected(std::format("cannot create {}: {}", ConvertToUtf8(dir), error.message()));
             }
 
             return {};
@@ -129,7 +130,7 @@ namespace pixelpack
         [[nodiscard]] std::expected<void, std::string> WriteData(const BuiltAtlas &built, const ProjectSettings &settings, const std::vector<std::string> &imageNames, PackReport &report)
         {
             const auto path {MakeDataPath(settings.output, settings.dataFormat)};
-            const auto dataName {path.filename().string()};
+            const auto dataName {ConvertToUtf8(path.filename())};
             const AtlasExport input {.isPremultiplied = settings.texture.transparency == Transparency::premultiply, .sprites = built.sprites, .layout = built.layout, .imageNames = imageNames, .dataName = dataName, .trim = GetEffectiveTrimMode(settings), .pixel = settings.texture.pixel};
 
             switch (settings.dataFormat)
@@ -215,18 +216,18 @@ namespace pixelpack
                 return std::unexpected(created.error());
             }
 
-            ReportProgress(progress, sheet, total, "Encoding " + path.filename().string());
+            ReportProgress(progress, sheet, total, "Encoding " + ConvertToUtf8(path.filename()));
 
             if (const auto written {WriteTexture(built.images[sheet], path, limited.texture)}; !written)
             {
                 return std::unexpected(written.error());
             }
 
-            imageNames.push_back(path.filename().string());
+            imageNames.push_back(ConvertToUtf8(path.filename()));
             report.imagePaths.push_back(path);
         }
 
-        ReportProgress(progress, imagePaths.size(), total, "Writing " + MakeDataPath(limited.output, limited.dataFormat).filename().string());
+        ReportProgress(progress, imagePaths.size(), total, "Writing " + ConvertToUtf8(MakeDataPath(limited.output, limited.dataFormat).filename()));
 
         if (const auto written {WriteData(built, limited, imageNames, report)}; !written)
         {

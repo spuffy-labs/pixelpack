@@ -1,5 +1,6 @@
 #include "core/project/project.hpp"
 #include "core/project/settings.hpp"
+#include "core/utf8.hpp"
 #include <toml++/toml.hpp>
 #include <fstream>
 #include <utility>
@@ -37,7 +38,7 @@ namespace pixelpack
         [[nodiscard]] std::string MakeProjectPath(const std::filesystem::path &path, const std::filesystem::path &baseDir)
         {
             const auto relative {baseDir.empty() ? path : path.lexically_relative(baseDir)};
-            return (relative.empty() ? path : relative).generic_string();
+            return ConvertToGenericUtf8(relative.empty() ? path : relative);
         }
 
         void AddSettingKeys(toml::table &table, const ProjectSettings &settings)
@@ -188,14 +189,14 @@ namespace pixelpack
 
         if (!file)
         {
-            return std::unexpected("cannot open " + path.string());
+            return std::unexpected("cannot open " + ConvertToUtf8(path));
         }
 
         file << toml::toml_formatter {table, toml::toml_formatter::default_flags | toml::format_flags::relaxed_float_precision} << '\n';
 
         if (!file)
         {
-            return std::unexpected("cannot write " + path.string());
+            return std::unexpected("cannot write " + ConvertToUtf8(path));
         }
 
         return {};

@@ -1,6 +1,6 @@
 #include "gui/panels/folder_rows.hpp"
 #include "gui/panels/sprite_search.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"
 #include <imgui_internal.h>

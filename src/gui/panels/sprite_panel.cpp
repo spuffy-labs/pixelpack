@@ -1,7 +1,7 @@
 #include "gui/panels/sprite_panel.hpp"
 #include "gui/panels/sprite_preview.hpp"
 #include "gui/panels/toggle_buttons.hpp"
-#include "gui/platform/utf8.hpp"
+#include "core/utf8.hpp"
 #include "gui/shell/panes.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"
