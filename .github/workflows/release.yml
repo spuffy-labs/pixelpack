@@ -1,0 +1,145 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the project version
+        run: |
+          version=$(sed -n 's/^project(PixelPack VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "project version: ${version}, tag: ${GITHUB_REF_NAME}"
+          test "v${version}" = "${GITHUB_REF_NAME}"
+          grep -q "^## \[${version}\]" CHANGELOG.md
+
+  linux:
+    runs-on: ubuntu-latest
+    container: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - name: Install toolchain
+        run: |
+          dnf install -y libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel
+          /opt/python/cp312-cp312/bin/pip install cmake==3.31.6 ninja
+          echo "/opt/python/cp312-cp312/bin" >> "${GITHUB_PATH}"
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Show toolchain
+        run: |
+          g++ --version
+          cmake --version
+          ldd --version | head -1
+
+      - name: Configure
+        run: cmake --preset release -DCMAKE_CXX_COMPILER=g++
+
+      - name: Build
+        run: cmake --build --preset build-release
+
+      - name: Test
+        run: ctest --preset test-release
+
+      - name: Check the glibc requirement
+        run: |
+          highest=$(objdump -T build-Release/pixelpack build-Release/pixelpack-gui | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
+          echo "highest glibc symbol: ${highest}"
+          test "$(printf '%s\n2.31\n' "${highest}" | sort -V | tail -1)" = "2.31"
+
+      - name: Package
+        run: cpack --preset package-release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: build-Release/pixelpack-*.tar.gz
+
+  smoke-test-debian11:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: debian:11
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-linux
+          path: dist
+
+      - name: Run the binaries
+        run: |
+          tar xzf dist/pixelpack-*.tar.gz -C /tmp
+          cd /tmp/pixelpack-*/bin
+          ./pixelpack --version
+          ./pixelpack pack --help
+          ldd ./pixelpack-gui || true
+          ! ldd ./pixelpack-gui 2>&1 | grep "version .* not found"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: x64
+
+      - name: Use the Clang bundled with Visual Studio
+        run: Add-Content $env:GITHUB_PATH "$env:VCINSTALLDIR\Tools\Llvm\x64\bin"
+
+      - name: Show toolchain
+        run: |
+          clang++ --version
+          cmake --version
+          ninja --version
+
+      - name: Configure
+        run: cmake --preset release
+
+      - name: Build
+        run: cmake --build --preset build-release
+
+      - name: Test
+        run: ctest --preset test-release
+
+      - name: Package
+        run: cpack --preset package-release
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: build-Release/pixelpack-*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, smoke-test-debian11, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Extract the release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="${version}" 'index($0, "## [" v "]") == 1 {found = 1; next} /^## \[/ {found = 0} found && !/^\[[^]]*\]: /' CHANGELOG.md > notes.md
+          cat notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --title "PixelPack ${GITHUB_REF_NAME}" --notes-file notes.md

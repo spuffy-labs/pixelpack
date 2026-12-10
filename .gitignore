@@ -1,0 +1,8 @@
+build-*/
+.vscode/
+.assets/
+
+# Local notes
+ROADMAP.md
+PRODUCT.md
+DESIGN.md

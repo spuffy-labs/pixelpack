@@ -1,0 +1,140 @@
+#include "gui/app/application.hpp"
+#include "gui/app/preferences.hpp"
+#include "gui/platform/utf8.hpp"
+#include <utility>
+
+namespace pixelpack::gui
+{
+    namespace
+    {
+        void ToggleTheme()
+        {
+            SetTheme(GetCurrentTheme() == Theme::dark ? Theme::light : Theme::dark);
+            SavePreferences(Preferences {.theme = GetCurrentTheme()});
+        }
+
+        void CopyRepositoryLink(Document &doc)
+        {
+            ImGui::SetClipboardText(std::string {kRepositoryUrl}.c_str());
+            doc.SetStatus("Link copied to the clipboard", false);
+        }
+    }
+
+    void Application::Dispatch(const Command command)
+    {
+        if (dialog.IsOpen())
+        {
+            return;
+        }
+
+        switch (command)
+        {
+        case Command::none: return;
+        case Command::newProject: return RunGuarded(command);
+        case Command::openProject: return RunGuarded(command);
+        case Command::quit: return RunGuarded(command);
+        case Command::save: return Save();
+        case Command::saveAs: return SaveAs();
+        case Command::exportAtlas: return Export();
+        case Command::addFolder: return ChooseFolder();
+        case Command::refreshFolders: return doc.CheckDisk();
+        case Command::showShortcuts: return popups.Open(Popups::Kind::shortcuts);
+        case Command::showAbout: return popups.Open(Popups::Kind::about);
+        case Command::copyLink: return CopyRepositoryLink(doc);
+        case Command::resetLayout: shouldResetLayout = true; return;
+        case Command::showAtlas: view = View::atlas; return;
+        case Command::showSprites: view = View::sprites; return;
+        case Command::showSlices: view = View::slices; return;
+        case Command::removeFolder: return AskFolderRemoval();
+        case Command::toggleTheme: return ToggleTheme();
+        }
+    }
+
+    void Application::RunGuarded(const Command command, const std::filesystem::path &path)
+    {
+        if (!doc.IsDirty())
+        {
+            Execute(command, path);
+            return;
+        }
+
+        pendingCommand = command;
+        pendingPath = path;
+        popups.Open(Popups::Kind::unsaved);
+    }
+
+    void Application::Execute(const Command command, const std::filesystem::path &path)
+    {
+        switch (command)
+        {
+        case Command::newProject:
+            selection.Reset();
+            doc.CreateNew();
+            return;
+        case Command::openProject:
+            path.empty() ? ChooseProjectToOpen() : OpenProject(path);
+            return;
+        case Command::exportAtlas:
+            doc.Export();
+            return;
+        case Command::quit:
+            shouldQuit = true;
+            return;
+        default:
+            return;
+        }
+    }
+
+    void Application::ResolveUnsaved(const Popups::Choice choice)
+    {
+        const auto command {std::exchange(pendingCommand, Command::none)};
+        const auto path {std::exchange(pendingPath, std::filesystem::path {})};
+
+        if (choice == Popups::Choice::discard)
+        {
+            return Execute(command, path);
+        }
+
+        if (choice == Popups::Choice::save)
+        {
+            return Save(command, path);
+        }
+    }
+
+    void Application::OpenProject(const std::filesystem::path &path)
+    {
+        if (doc.Open(path))
+        {
+            selection.Reset();
+        }
+    }
+
+    void Application::AskFolderRemoval()
+    {
+        auto path {foldersPanel.TakeRemoval()};
+
+        if (!path)
+        {
+            return;
+        }
+
+        folderToRemove = std::move(*path);
+        popups.AskRemoveFolder(ConvertToUtf8(folderToRemove.filename().empty() ? folderToRemove : folderToRemove.filename()));
+    }
+
+    void Application::RemoveFolder()
+    {
+        const auto &folders {doc.GetFolders()};
+        const auto found {std::ranges::find(folders, std::exchange(folderToRemove, {}), &FolderView::path)};
+
+        if (found != folders.end())
+        {
+            doc.RemoveFolder(static_cast<std::size_t>(found - folders.begin()));
+        }
+    }
+
+    void Application::Export()
+    {
+        doc.GetPath() ? doc.Export() : SaveAs(Command::exportAtlas);
+    }
+}

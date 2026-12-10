@@ -1,0 +1,95 @@
+#include "gui/app/document.hpp"
+
+namespace pixelpack::gui
+{
+    namespace
+    {
+        constexpr auto kDefaultSpriteScale {1.0};
+    }
+
+    void Document::SetPacking(const PackSettings &pack)
+    {
+        settings.pack = pack;
+        MarkEdited(true);
+    }
+
+    void Document::SetTexture(const TextureSettings &texture)
+    {
+        const auto shouldRepack {texture.pixel != settings.texture.pixel || texture.transparency != settings.texture.transparency};
+        settings.texture = texture;
+        MarkEdited(shouldRepack);
+    }
+
+    void Document::SetScaling(const int percent, const ScaleMode mode)
+    {
+        settings.scale = percent;
+        settings.scaleMode = mode;
+        MarkEdited(true);
+    }
+
+    void Document::SetStacking(const StackSettings &stack)
+    {
+        settings.stack = stack;
+        MarkEdited(true);
+    }
+
+    void Document::SetTrimming(const TrimSettings &trim, const int extrude)
+    {
+        settings.trim = trim;
+        settings.extrude = extrude;
+        MarkEdited(true);
+    }
+
+    void Document::SetLayout(const JsonLayout value)
+    {
+        settings.layout = value;
+        MarkEdited(false);
+    }
+
+    void Document::SetDataFormat(const DataFormat format)
+    {
+        settings.dataFormat = format;
+        MarkEdited(true);
+    }
+
+    void Document::SetSpriteScale(const std::span<const std::filesystem::path> targets, const double scale)
+    {
+        auto &scales {settings.spriteScales};
+
+        for (const auto &target : targets)
+        {
+            const auto key {MakeSpriteKey(target)};
+
+            scales.erase(key);
+
+            const auto inherited {FindSpriteRule(scales, key)};
+            const auto inheritedScale {inherited == scales.end() ? kDefaultSpriteScale : inherited->second};
+
+            if (scale != inheritedScale)
+            {
+                scales.emplace(key, scale);
+            }
+        }
+
+        MarkEdited(true);
+    }
+
+    void Document::SetSpriteSlice(const std::span<const std::filesystem::path> targets, const std::optional<NineSlice> &slice)
+    {
+        auto &slices {settings.spriteSlices};
+
+        for (const auto &target : targets)
+        {
+            const auto key {MakeSpriteKey(target)};
+
+            slices.erase(key);
+
+            if (slice != FindNineSlice(slices, key))
+            {
+                slices.emplace(key, slice);
+            }
+        }
+
+        MarkEdited(true);
+    }
+}

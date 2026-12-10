@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PixelPack
+Comment=Texture atlas packer
+Exec=pixelpack-gui
+Icon=pixelpack
+Terminal=false
+Categories=Graphics;
+StartupWMClass=PixelPack

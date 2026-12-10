@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="Made for UI">
+  <rect width="56" height="56" rx="16" fill="#F838A0"/>
+  <rect x="11" y="11" width="34" height="34" rx="5" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+  <path d="M22 11v34M34 11v34M11 22h34M11 34h34" stroke="#FFFFFF" stroke-width="2.5"/>
+  <rect x="22" y="22" width="12" height="12" fill="#FFFFFF"/>
+</svg>

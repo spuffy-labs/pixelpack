@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="Smart folders">
+  <rect width="56" height="56" rx="16" fill="#F838A0"/>
+  <path d="M10 18a4 4 0 0 1 4-4h9l4 4h15a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4Z" fill="#FFFFFF"/>
+  <path d="M10 25h36" stroke="#F838A0" stroke-width="3"/>
+</svg>

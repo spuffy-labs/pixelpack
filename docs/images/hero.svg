@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" role="img" aria-labelledby="title">
+  <title id="title">PixelPack packing colorful sprites into a single atlas</title>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F2EDE4"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#B0105F" flood-opacity="0.32"/>
+    </filter>
+    <path id="letter" d="M456 181H300V0H60V750H438Q696 750 696 473Q696 412 684 359Q672 306 643.5 266.5Q615 227 569.5 204Q524 181 456 181ZM355 558H300V373H355Q399 373 418.5 382Q438 391 438 424V508Q438 540 418.5 549Q399 558 355 558Z"/>
+    <path id="wordmark" d="M456 181H300V0H60V750H438Q696 750 696 473Q696 412 684 359Q672 306 643.5 266.5Q615 227 569.5 204Q524 181 456 181ZM355 558H300V373H355Q399 373 418.5 382Q438 391 438 424V508Q438 540 418.5 549Q399 558 355 558ZM1008 0H768V570L1008 600ZM755 713Q755 740 761 758.5Q767 777 782 788.5Q797 800 823 805Q849 810 889 810Q929 810 954.5 805Q980 800 995 788.5Q1010 777 1016 758.5Q1022 740 1022 713Q1022 686 1016 668Q1010 650 995 638.5Q980 627 954.5 622.5Q929 618 889 618Q860 618 835.5 620Q811 622 793 631.5Q775 641 765 660Q755 679 755 713ZM1074 600 1224 310 1068 0H1318L1386 162H1392L1466 0H1716L1560 293L1710 600H1460L1398 451H1391L1324 600ZM2010 204V162Q2028 160 2046 159Q2064 158 2082 158Q2194 158 2308 194L2336 18Q2201 -18 2070 -18Q1902 -18 1827 60.5Q1752 139 1752 300Q1752 461 1827.5 539.5Q1903 618 2070 618Q2154 618 2210 607.5Q2266 597 2300.5 572.5Q2335 548 2349.5 506.5Q2364 465 2364 402Q2364 350 2346.5 312.5Q2329 275 2288 251Q2247 227 2179 215.5Q2111 204 2010 204ZM2010 392V343H2059Q2103 343 2122.5 352Q2142 361 2142 394V443H2093Q2049 443 2029.5 434Q2010 425 2010 392ZM2454 780 2694 798V172Q2713 168 2728 166Q2743 164 2753 163L2742 -13Q2589 -13 2539 5Q2497 20 2475.5 44Q2454 68 2454 113ZM3221 181H3065V0H2825V750H3203Q3461 750 3461 473Q3461 412 3449 359Q3437 306 3408.5 266.5Q3380 227 3334.5 204Q3289 181 3221 181ZM3120 558H3065V373H3120Q3164 373 3183.5 382Q3203 391 3203 424V508Q3203 540 3183.5 549Q3164 558 3120 558ZM3817 618Q4105 618 4105 420V0H3985L3917 68Q3899 48 3874.5 32Q3850 16 3822 5Q3794 -6 3765 -12Q3736 -18 3709 -18Q3658 -18 3617.5 -7.5Q3577 3 3549 26Q3521 49 3506 87Q3491 125 3491 180Q3491 396 3817 396H3865V439Q3846 440 3830.5 441Q3815 442 3802 442Q3667 442 3569 409L3540 581Q3660 618 3817 618ZM3733 206V157H3783Q3835 157 3851 169Q3865 182 3865 200V257H3816Q3773 257 3753 248Q3733 239 3733 206ZM4653 180 4668 7Q4606 -18 4507 -18Q4339 -18 4264 60.5Q4189 139 4189 300Q4189 461 4264 539.5Q4339 618 4507 618Q4614 618 4668 593L4639 430Q4607 436 4582 439.5Q4557 443 4538 443Q4447 443 4447 379V164Q4464 161 4486.5 159Q4509 157 4537 157Q4593 157 4653 180ZM5364 0 5219 314 5358 600H5099L5012 402H5004V798L4764 780V0H5004V238H5012L5105 0Z"/>
+  </defs>
+  <style>
+    .tile { transform-box: fill-box; transform-origin: center; }
+    .frame { stroke-dasharray: 10 10; }
+    @media (prefers-reduced-motion: no-preference) {
+      .tile { animation: land 7s infinite both; animation-delay: var(--delay); }
+      .frame { animation: march 1.2s linear infinite; }
+      .icon { animation: bob 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes land {
+        0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.4); animation-timing-function: cubic-bezier(0.3, 1.35, 0.5, 1); }
+        6% { opacity: 1; }
+        22%, 86% { opacity: 1; transform: none; }
+        96%, 100% { opacity: 0; transform: scale(0.9); }
+      }
+      @keyframes march { to { stroke-dashoffset: -20; } }
+      @keyframes bob { 50% { transform: translateY(-10px) rotate(-2deg); } }
+    }
+  </style>
+
+  <g transform="translate(50 70) scale(0.547)">
+    <g class="icon">
+      <rect x="16" y="12" width="224" height="224" rx="58" fill="url(#paper)" stroke="#E6DED0" stroke-width="2" filter="url(#lift)"/>
+      <g transform="translate(128 124) scale(0.1733 -0.1733) translate(-378 -375)">
+        <use href="#letter" x="24" y="-24" fill="#CC1070"/>
+        <use href="#letter" fill="#F838A0"/>
+      </g>
+    </g>
+  </g>
+  <use href="#wordmark" transform="translate(63.5 303) scale(0.083 -0.083)" fill="#68A8F0" opacity="0.8"/>
+  <use href="#wordmark" transform="translate(60 300) scale(0.083 -0.083)" fill="#F838A0"/>
+
+  <g transform="translate(640 40)">
+    <rect class="frame" x="-10" y="-10" width="320" height="320" rx="22" fill="none" stroke="#F838A0" stroke-opacity="0.45" stroke-width="2"/>
+    <g class="tile" style="--x: -300px; --y: 40px; --r: -25deg; --delay: 0s">
+      <rect width="140" height="140" rx="12" fill="#F838A0"/>
+      <circle cx="70" cy="70" r="30" fill="#FFFFFF" fill-opacity="0.75"/>
+    </g>
+    <g class="tile" style="--x: 120px; --y: -180px; --r: 30deg; --delay: 0.2s">
+      <rect x="148" width="152" height="92" rx="12" fill="#BE92F0"/>
+      <rect x="176" y="34" width="96" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.75"/>
+    </g>
+    <g class="tile" style="--x: 260px; --y: 80px; --r: 20deg; --delay: 0.4s">
+      <rect x="148" y="100" width="152" height="120" rx="12" fill="#F2EDE4" stroke="#E6DED0" stroke-width="2"/>
+      <path d="M224 134 252 160 224 186 196 160Z" fill="#F838A0"/>
+    </g>
+    <g class="tile" style="--x: -220px; --y: 220px; --r: 35deg; --delay: 0.6s">
+      <rect y="148" width="140" height="72" rx="12" fill="#68A8F0"/>
+      <rect x="32" y="172" width="76" height="24" rx="12" fill="#FFFFFF" fill-opacity="0.75"/>
+    </g>
+    <g class="tile" style="--x: -140px; --y: 300px; --r: -30deg; --delay: 0.8s">
+      <rect y="228" width="66" height="72" rx="12" fill="#FF9BD0"/>
+    </g>
+    <g class="tile" style="--x: 60px; --y: 320px; --r: 25deg; --delay: 1s">
+      <rect x="74" y="228" width="66" height="72" rx="12" fill="#F2EDE4" stroke="#E6DED0" stroke-width="2"/>
+    </g>
+    <g class="tile" style="--x: 200px; --y: 300px; --r: -20deg; --delay: 1.1s">
+      <rect x="148" y="228" width="74" height="72" rx="12" fill="#F838A0"/>
+    </g>
+    <g class="tile" style="--x: 300px; --y: 200px; --r: 30deg; --delay: 1.2s">
+      <rect x="230" y="228" width="70" height="72" rx="12" fill="#68A8F0"/>
+    </g>
+  </g>
+</svg>

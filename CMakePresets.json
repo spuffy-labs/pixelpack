@@ -1,0 +1,58 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 31, "patch": 6 },
+
+    "configurePresets":
+    [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-${presetName}",
+            "cacheVariables":
+            {
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            }
+        },
+
+        {
+            "name": "debug",
+            "inherits": "base",
+            "binaryDir": "${sourceDir}/build-Debug",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+        },
+
+        {
+            "name": "release",
+            "inherits": "base",
+            "binaryDir": "${sourceDir}/build-Release",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+        }
+    ],
+
+    "buildPresets":
+    [
+        { "name": "build-debug", "configurePreset": "debug" },
+        { "name": "build-release", "configurePreset": "release" }
+    ],
+
+    "testPresets":
+    [
+        {
+            "name": "test-debug",
+            "configurePreset": "debug",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "test-release",
+            "configurePreset": "release",
+            "output": { "outputOnFailure": true }
+        }
+    ],
+
+    "packagePresets":
+    [
+        { "name": "package-release", "configurePreset": "release" }
+    ]
+}
