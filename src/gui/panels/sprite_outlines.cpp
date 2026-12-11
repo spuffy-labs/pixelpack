@@ -5,6 +5,7 @@ namespace pixelpack::gui
 {
     namespace
     {
+        constexpr std::size_t kMinDiagonalVertices {4};
         constexpr auto kOutlineAlpha {0.75F};
         constexpr auto kTagPadding {ImVec2 {7.0F, 4.0F}};
         constexpr auto kTagOffset {2.0F};
@@ -36,18 +37,28 @@ namespace pixelpack::gui
 
             if (sprite.hull.empty())
             {
-                drawList->AddRect(ToScreen(rect.x, rect.y), ToScreen(rect.x + rect.w, rect.y + rect.h), color, 0.0F, ImDrawFlags_None, thickness);
+                const auto topLeft {ToScreen(rect.x, rect.y)};
+                const auto bottomRight {ToScreen(rect.x + rect.w, rect.y + rect.h)};
+                drawList->AddRect(topLeft, bottomRight, color, 0.0F, ImDrawFlags_None, thickness);
+                drawList->AddLine(topLeft, bottomRight, color, thickness);
                 return;
             }
 
+            const auto ToHullScreen = [&sprite, &placement, &rect, &ToScreen](const std::size_t vertex)
+            {
+                const auto &point {sprite.hull[vertex % sprite.hull.size()]};
+                const auto mapped {placement.isRotated ? MapPoint(kQuarterTurn, point, sprite.image.w, sprite.image.h, 0) : point};
+                return ToScreen(rect.x + mapped.x, rect.y + mapped.y);
+            };
+
             for (std::size_t vertex {0}; vertex < sprite.hull.size(); ++vertex)
             {
-                const auto &from {sprite.hull[vertex]};
-                const auto &to {sprite.hull[(vertex + 1) % sprite.hull.size()]};
-                const auto start {placement.isRotated ? MapPoint(kQuarterTurn, from, sprite.image.w, sprite.image.h, 0) : from};
-                const auto end {placement.isRotated ? MapPoint(kQuarterTurn, to, sprite.image.w, sprite.image.h, 0) : to};
+                drawList->AddLine(ToHullScreen(vertex), ToHullScreen(vertex + 1), color, thickness);
+            }
 
-                drawList->AddLine(ToScreen(rect.x + start.x, rect.y + start.y), ToScreen(rect.x + end.x, rect.y + end.y), color, thickness);
+            if (sprite.hull.size() >= kMinDiagonalVertices)
+            {
+                drawList->AddLine(ToHullScreen(0), ToHullScreen(sprite.hull.size() / 2), color, thickness);
             }
         }
     }
