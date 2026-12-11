@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - A smart folder that is still being read shows "Scanning…" instead of an empty list.
+- Sprite outlines in the atlas preview now have a diagonal line from corner to corner, so sprites that touch each other are easier to tell apart.
 
 ## [0.1.1] - 2026-12-10
 
