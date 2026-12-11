@@ -143,3 +143,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${GITHUB_REF_NAME}" dist/* --title "PixelPack ${GITHUB_REF_NAME}" --notes-file notes.md
+
+  itch:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Install butler
+        run: |
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          echo "${PWD}/butler" >> "${GITHUB_PATH}"
+
+      - name: Unpack the packages
+        run: |
+          mkdir windows linux
+          unzip -q dist/pixelpack-*.zip -d windows
+          tar xzf dist/pixelpack-*.tar.gz -C linux
+
+      - name: Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          butler push windows spuffy-labs/pixelpack:windows --userversion "${version}"
+          butler push linux spuffy-labs/pixelpack:linux --userversion "${version}"
