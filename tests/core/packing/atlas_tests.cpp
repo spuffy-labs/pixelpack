@@ -32,7 +32,6 @@ TEST_CASE("ComposeAtlas copies each sprite to its placement")
     REQUIRE(atlases->size() == 1);
 
     const auto &atlas {(*atlases)[0]};
-
     CHECK(atlas.w == 4);
     CHECK(atlas.h == 4);
     CHECK(atlas.pixels[pixelpack::ComputePixelOffset(4, 0, 0)] == 10);
@@ -74,7 +73,6 @@ TEST_CASE("ComposeAtlas writes several sheets and skips stacked sprites")
 
     const pixelpack::PackResult result {.sheets = {{.w = 2, .h = 2}, {.w = 2, .h = 2}}, .placements = {{.sheet = 0, .rect = {0, 0, 2, 2}}, {.sheet = 0, .rect = {0, 0, 2, 2}}, {.sheet = 1, .rect = {0, 0, 2, 2}}}};
     const auto atlases {pixelpack::ComposeAtlas(sprites, links, result)};
-
     REQUIRE(atlases.has_value());
     REQUIRE(atlases->size() == 2);
     CHECK((*atlases)[0].pixels[0] == 10);
@@ -130,7 +128,6 @@ TEST_CASE("ComposeAtlas extrudes the edge pixels of a sprite")
     REQUIRE(atlases.has_value());
 
     const auto &atlas {(*atlases)[0]};
-
     CHECK(atlas.pixels[pixelpack::ComputePixelOffset(6, 0, 0)] == 1);
     CHECK(atlas.pixels[pixelpack::ComputePixelOffset(6, 1, 3)] == 3);
     CHECK(atlas.pixels[pixelpack::ComputePixelOffset(6, 5, 0)] == 2);
@@ -156,6 +153,5 @@ TEST_CASE("ComposeAtlas reports an extrusion that leaves the sheet")
 {
     const std::vector<pixelpack::Sprite> sprites {pixelpack::test::MakeSprite("a", 2, 2, 10)};
     const pixelpack::PackResult result {.sheets = {{.w = 2, .h = 2}}, .placements = {{.rect = {0, 0, 2, 2}}}};
-
     CHECK_FALSE(pixelpack::ComposeAtlas(sprites, MakeOwnLinks(1), result, {.extrude = 1}).has_value());
 }

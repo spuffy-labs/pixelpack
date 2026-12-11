@@ -6,6 +6,8 @@
 #include "core/image/sprite.hpp"
 #include "core/packing/packer.hpp"
 #include "core/packing/stacking.hpp"
+#include "core/pipeline/image_cache.hpp"
+#include "core/pipeline/image_files.hpp"
 #include "core/project/project.hpp"
 #include "core/texture/texture.hpp"
 #include <cstddef>
@@ -41,6 +43,7 @@ namespace pixelpack
     [[nodiscard]] std::filesystem::path MakeImagePath(const std::filesystem::path &output, const TextureFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::filesystem::path MakeDataPath(const std::filesystem::path &output, const DataFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::expected<BuiltAtlas, std::string> BuildAtlas(const ProjectSettings &settings, const std::stop_token stop = {});
+    [[nodiscard]] std::expected<BuiltAtlas, std::string> BuildAtlas(const ProjectSettings &settings, const std::vector<FolderScan> &scans, ImageCache &cache, const std::stop_token stop = {});
     [[nodiscard]] std::expected<PackReport, std::string> WriteAtlas(const BuiltAtlas &built, const ProjectSettings &settings, const WriteProgress &progress = {});
     [[nodiscard]] std::expected<PackReport, std::string> RunPack(const ProjectSettings &settings);
 }

@@ -15,7 +15,6 @@ namespace
         for (int idx {0}; idx < w * h; ++idx)
         {
             const auto offset {static_cast<std::size_t>(idx) * 4};
-
             image.pixels[offset] = static_cast<std::uint8_t>(idx + 1);
             image.pixels[offset + pixelpack::kAlphaChannel] = 255;
         }
@@ -75,13 +74,11 @@ TEST_CASE("Every transform maps pixels and corner points consistently")
             for (int x {0}; x < image.w; ++x)
             {
                 const auto target {pixelpack::MapPoint(transform, {.x = x, .y = y}, image.w, image.h, 1)};
-
                 REQUIRE(GetValueAt(result, target.x, target.y) == GetValueAt(image, x, y));
             }
         }
 
         const auto corner {pixelpack::MapPoint(transform, {.x = 0, .y = 0}, image.w, image.h, 0)};
-
         CHECK(corner.x >= 0);
         CHECK(corner.x <= result.w);
         CHECK(corner.y >= 0);

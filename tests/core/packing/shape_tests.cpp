@@ -61,7 +61,6 @@ TEST_CASE("ConvexHull of a diagonal covers every opaque pixel")
     for (int idx {0}; idx < 4; ++idx)
     {
         const auto &extent {extents[static_cast<std::size_t>(idx)]};
-
         REQUIRE_FALSE(extent.IsEmpty());
         CHECK(extent.start <= idx);
         CHECK(extent.end >= idx + 1);

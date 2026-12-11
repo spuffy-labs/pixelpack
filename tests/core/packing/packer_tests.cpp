@@ -4,15 +4,10 @@
 namespace
 {
     using pixelpack::PackSettings;
-
     using pixelpack::Rect;
-
     using pixelpack::Size;
-
     using pixelpack::test::CollectRects;
-
     using pixelpack::test::IsValidLayout;
-
     using pixelpack::test::MakeManySizes;
 }
 
@@ -98,7 +93,6 @@ TEST_CASE("Pack reports invalid input")
 TEST_CASE("Pack reports sprites that do not fit together")
 {
     const std::vector<Size> sizes {{8, 8}, {8, 8}};
-
     CHECK_FALSE(pixelpack::Pack(sizes, PackSettings {.maxW = 8, .maxH = 8, .padding = 0}).has_value());
 }
 
@@ -111,7 +105,6 @@ TEST_CASE("Multipack spreads the sprites over as many sheets as needed")
     CHECK_FALSE(pixelpack::Pack(sizes, single).has_value());
 
     const auto result {pixelpack::Pack(sizes, multi)};
-
     REQUIRE(result.has_value());
     CHECK(result->sheets.size() == 5);
     CHECK(IsValidLayout(*result, sizes, 0));
@@ -134,7 +127,6 @@ TEST_CASE("Multipack with a single sheet still reports one sheet")
 {
     const std::vector<Size> sizes {{4, 4}, {4, 4}};
     const auto result {pixelpack::Pack(sizes, PackSettings {.canMultipack = true})};
-
     REQUIRE(result.has_value());
     CHECK(result->sheets.size() == 1);
 }
@@ -142,11 +134,9 @@ TEST_CASE("Multipack with a single sheet still reports one sheet")
 TEST_CASE("A requested stop cancels the packing")
 {
     std::stop_source source {};
-
     source.request_stop();
 
     const auto result {pixelpack::Pack(MakeManySizes(), PackSettings {.mode = pixelpack::PackMode::best}, {}, {}, source.get_token())};
-
     REQUIRE_FALSE(result.has_value());
     CHECK(result.error() == pixelpack::kCancelled);
 }

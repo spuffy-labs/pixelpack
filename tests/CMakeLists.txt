@@ -14,6 +14,7 @@ add_executable(pixelpack-tests
     core/packing/size_constraint_tests.cpp
     core/packing/stacking_tests.cpp
     core/pipeline/file_tree_tests.cpp
+    core/pipeline/image_files_tests.cpp
     core/pipeline/pipeline_tests.cpp
     core/pipeline/sprite_processing_tests.cpp
     core/project/project_tests.cpp

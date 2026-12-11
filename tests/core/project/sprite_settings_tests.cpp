@@ -44,8 +44,8 @@ TEST_CASE("SaveProject and LoadProject round-trip the sprite settings")
     saved.pack.borderPadding = 6;
 
     REQUIRE(pixelpack::SaveProject(file, saved).has_value());
+    
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->trim.mode == pixelpack::TrimMode::polygon);
     CHECK(loaded->trim.margin == 4);
@@ -69,7 +69,6 @@ TEST_CASE("SaveProject and LoadProject round-trip the sprite scales relative to 
     CHECK(text.find("'../shared' = 0.5\n") != std::string::npos);
 
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->spriteScales == saved.spriteScales);
 }
@@ -114,7 +113,6 @@ TEST_CASE("SaveProject and LoadProject round-trip the 9-slices")
     CHECK(text.find("middle = [ 16, 0 ]") != std::string::npos);
 
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->spriteSlices == saved.spriteSlices);
     CHECK(pixelpack::FindNineSlice(loaded->spriteSlices, dir.GetPath() / "game" / "ui" / "panel.png")->borders.left == 8);
@@ -142,7 +140,6 @@ TEST_CASE("ComputePackedSize matches the sprite scale and the 9-slice middle")
 
     const auto sliced {pixelpack::ComputePackedSize(settings, root / "frame.png", 100, 200)};
     const auto plain {pixelpack::ComputePackedSize(settings, root / "plain.png", 100, 200)};
-
     CHECK(sliced.w == 12);
     CHECK(sliced.h == 100);
     CHECK(plain.w == 50);

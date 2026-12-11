@@ -63,7 +63,6 @@ TEST_CASE("CompressNineSlice shrinks stretched middles and keeps the borders")
     const pixelpack::NineSlice slice {.middleW = 1, .middleH = 1, .borders = {.left = 2, .top = 1, .right = 1, .bottom = 2}};
 
     const auto compressed {pixelpack::CompressNineSlice(image, slice)};
-
     CHECK(compressed.w == 4);
     CHECK(compressed.h == 4);
     CHECK(compressed.pixels[pixelpack::ComputePixelOffset(4, 3, 1)] == 3);

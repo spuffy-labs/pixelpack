@@ -25,6 +25,7 @@ add_library(pixelpack-core STATIC
     core/packing/stacking.cpp
     core/pipeline/atlas_writer.cpp
     core/pipeline/file_tree.cpp
+    core/pipeline/image_cache.cpp
     core/pipeline/image_files.cpp
     core/pipeline/pipeline.cpp
     core/project/project.cpp
@@ -65,6 +66,7 @@ if(PIXELPACK_BUILD_GUI)
         gui/app/document.cpp
         gui/app/document_jobs.cpp
         gui/app/document_settings.cpp
+        gui/app/folder_snapshot.cpp
         gui/app/preferences.cpp
         gui/app/selection.cpp
         gui/app/sprite_images.cpp

@@ -133,7 +133,6 @@ TEST_CASE("ExportJson only lists the sprites of the requested sheet")
 TEST_CASE("ExportJson without trimming describes the stored size")
 {
     const auto frame = ExportTrimmed(pixelpack::TrimMode::none);
-
     CHECK(frame["trimmed"] == false);
     CHECK(frame["sourceSize"]["w"] == 4);
     CHECK(frame["spriteSourceSize"]["x"] == 0);
@@ -144,7 +143,6 @@ TEST_CASE("ExportJson with Trim keeps the original size and the offset")
     for (const auto mode : {pixelpack::TrimMode::trim, pixelpack::TrimMode::polygon})
     {
         const auto frame = ExportTrimmed(mode);
-
         CHECK(frame["trimmed"] == true);
         CHECK(frame["sourceSize"]["w"] == 10);
         CHECK(frame["sourceSize"]["h"] == 8);
@@ -157,7 +155,6 @@ TEST_CASE("ExportJson with Trim keeps the original size and the offset")
 TEST_CASE("ExportJson with Trim (keep position) keeps the offset but not the original size")
 {
     const auto frame = ExportTrimmed(pixelpack::TrimMode::keepPosition);
-
     CHECK(frame["trimmed"] == true);
     CHECK(frame["sourceSize"]["w"] == 4);
     CHECK(frame["spriteSourceSize"]["x"] == 3);
@@ -167,7 +164,6 @@ TEST_CASE("ExportJson with Trim (keep position) keeps the offset but not the ori
 TEST_CASE("ExportJson with Trim (flush position) forgets the original size and the offset")
 {
     const auto frame = ExportTrimmed(pixelpack::TrimMode::flushPosition);
-
     CHECK(frame["trimmed"] == false);
     CHECK(frame["sourceSize"]["w"] == 4);
     CHECK(frame["spriteSourceSize"]["x"] == 0);

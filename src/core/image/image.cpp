@@ -4,8 +4,8 @@
 #define STBI_NO_STDIO
 #include <stb/stb_image.h>
 #include <fstream>
-#include <iterator>
 #include <memory>
+#include <vector>
 
 namespace pixelpack
 {
@@ -28,14 +28,30 @@ namespace pixelpack
 
     std::expected<Image, std::string> ReadImage(const std::filesystem::path &path)
     {
-        std::ifstream file(path, std::ios::binary);
+        std::ifstream file(path, std::ios::binary | std::ios::ate);
 
         if (!file)
         {
             return std::unexpected("cannot open " + ConvertToUtf8(path));
         }
 
-        const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(file), {});
+        const std::streamsize size {file.tellg()};
+
+        if (size < 0)
+        {
+            return std::unexpected("cannot read " + ConvertToUtf8(path));
+        }
+
+        std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+
+        file.seekg(0);
+        file.read(reinterpret_cast<char *>(bytes.data()), size);
+
+        if (file.gcount() != size)
+        {
+            return std::unexpected("cannot read " + ConvertToUtf8(path));
+        }
+
         const auto AddPath = [&path](const std::string &error) { return ConvertToUtf8(path) + ": " + error; };
         return DecodeImage(bytes).transform_error(AddPath);
     }

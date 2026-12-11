@@ -1,4 +1,5 @@
 #include "core/pipeline/image_files.hpp"
+#include "core/packing/packer.hpp"
 #include "core/texture/texture.hpp"
 #include "core/utf8.hpp"
 #include <cctype>
@@ -72,34 +73,47 @@ namespace pixelpack
             return std::filesystem::equivalent(path.parent_path(), dir, ignored);
         }
 
-        [[nodiscard]] std::expected<std::vector<ImageFile>, std::string> CollectFolder(const std::filesystem::path &dir, const std::filesystem::path &output)
+        [[nodiscard]] ImageFile MakeImageFile(const std::filesystem::directory_entry &entry, const std::filesystem::path &dir)
+        {
+            std::error_code ignored {};
+            const auto &path {entry.path()};
+
+            return {.size = entry.file_size(ignored), .modified = entry.last_write_time(ignored).time_since_epoch().count(), .name = ConvertToGenericUtf8(path.lexically_relative(dir)), .path = path};
+        }
+
+        [[nodiscard]] FolderScan ScanFolder(const std::filesystem::path &dir, const std::filesystem::path &output, const std::stop_token stop)
         {
             std::error_code error {};
-            std::vector<ImageFile> files {};
+            FolderScan scan {};
             std::filesystem::recursive_directory_iterator iterator {dir, error};
             const std::filesystem::recursive_directory_iterator end {};
 
             for (; !error && iterator != end; iterator.increment(error))
             {
-                std::error_code ignored {};
-                const auto &path {iterator->path()};
-
-                if (iterator->is_regular_file(ignored) && IsImageFile(path) && !IsOutputImage(path, output))
+                if (stop.stop_requested())
                 {
-                    files.push_back({.name = ConvertToGenericUtf8(std::filesystem::relative(path, dir)), .path = path});
+                    return {.error = std::string {kCancelled}};
+                }
+
+                std::error_code ignored {};
+                const auto &entry {*iterator};
+
+                if (entry.is_regular_file(ignored) && IsImageFile(entry.path()) && !IsOutputImage(entry.path(), output))
+                {
+                    scan.files.push_back(MakeImageFile(entry, dir));
                 }
             }
 
             if (error)
             {
-                return std::unexpected(std::format("cannot read {}: {}", ConvertToUtf8(dir), error.message()));
+                return {.error = std::format("cannot read {}: {}", ConvertToUtf8(dir), error.message())};
             }
 
-            return files;
+            return scan;
         }
     }
 
-    std::uint64_t FingerprintImages(const std::vector<std::filesystem::path> &folders, const std::filesystem::path &output)
+    std::uint64_t FingerprintImages(const std::vector<FolderScan> &scans)
     {
         std::uint64_t hash {0};
 
@@ -108,47 +122,53 @@ namespace pixelpack
             hash = (hash ^ value) * kFnvPrime;
         };
 
-        for (const auto &folder : folders)
+        for (const auto &scan : scans)
         {
-            const auto files {CollectFolder(folder, output)};
-
-            if (!files)
+            if (!scan.error.empty())
             {
                 Mix(kUnreadableFolderMark);
                 continue;
             }
 
-            for (const auto &file : *files)
+            for (const auto &file : scan.files)
             {
-                std::error_code ignored {};
-
                 for (const auto character : file.name)
                 {
                     Mix(static_cast<unsigned char>(character));
                 }
 
-                Mix(std::filesystem::file_size(file.path, ignored));
-                Mix(static_cast<std::uint64_t>(std::filesystem::last_write_time(file.path, ignored).time_since_epoch().count()));
+                Mix(file.size);
+                Mix(static_cast<std::uint64_t>(file.modified));
             }
         }
 
         return hash;
     }
 
-    std::expected<std::vector<ImageFile>, std::string> CollectImageFiles(const std::vector<std::filesystem::path> &folders, const std::filesystem::path &output)
+    std::vector<FolderScan> ScanFolders(const std::vector<std::filesystem::path> &folders, const std::filesystem::path &output, const std::stop_token stop)
     {
-        std::vector<ImageFile> files {};
+        std::vector<FolderScan> scans {};
 
         for (const auto &folder : folders)
         {
-            const auto folderFiles {CollectFolder(folder, output)};
+            scans.push_back(ScanFolder(folder, output, stop));
+        }
 
-            if (!folderFiles)
+        return scans;
+    }
+
+    std::expected<std::vector<ImageFile>, std::string> MergeScans(const std::vector<FolderScan> &scans)
+    {
+        std::vector<ImageFile> files {};
+
+        for (const auto &scan : scans)
+        {
+            if (!scan.error.empty())
             {
-                return std::unexpected(folderFiles.error());
+                return std::unexpected(scan.error);
             }
 
-            files.insert(files.end(), folderFiles->begin(), folderFiles->end());
+            files.insert(files.end(), scan.files.begin(), scan.files.end());
         }
 
         std::ranges::sort(files, {}, &ImageFile::name);
@@ -163,23 +183,8 @@ namespace pixelpack
         return files;
     }
 
-    std::expected<std::vector<std::string>, std::string> ListImageNames(const std::filesystem::path &folder, const std::filesystem::path &output)
+    std::expected<std::vector<ImageFile>, std::string> CollectImageFiles(const std::vector<std::filesystem::path> &folders, const std::filesystem::path &output)
     {
-        const auto files {CollectFolder(folder, output)};
-
-        if (!files)
-        {
-            return std::unexpected(files.error());
-        }
-
-        std::vector<std::string> names {};
-
-        for (const auto &file : *files)
-        {
-            names.push_back(file.name);
-        }
-
-        std::ranges::sort(names);
-        return names;
+        return MergeScans(ScanFolders(folders, output));
     }
 }

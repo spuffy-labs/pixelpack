@@ -6,11 +6,8 @@
 namespace
 {
     using pixelpack::PackSettings;
-
     using pixelpack::Size;
-
     using pixelpack::test::IsValidLayout;
-
     using pixelpack::test::MakeManySizes;
 }
 
@@ -81,7 +78,6 @@ TEST_CASE("Pack can force a square atlas")
     for (const auto constraint : {pixelpack::SizeConstraint::any, pixelpack::SizeConstraint::multipleOf4, pixelpack::SizeConstraint::powerOfTwo})
     {
         const auto result {pixelpack::Pack(sizes, PackSettings {.shouldForceSquare = true, .constraint = constraint})};
-
         REQUIRE(result.has_value());
         CHECK(result->sheets[0].w == result->sheets[0].h);
         CHECK(IsValidLayout(*result, sizes, 0));
@@ -113,14 +109,12 @@ TEST_CASE("Border padding keeps the sprites away from the edge of the atlas")
         CAPTURE(method.name);
 
         const auto result {pixelpack::Pack(sizes, PackSettings {.maxW = 512, .maxH = 512, .borderPadding = 5, .method = method.value})};
-
         REQUIRE(result.has_value());
         CHECK(IsValidLayout(*result, sizes, 0));
 
         for (const auto &placement : result->placements)
         {
             const auto &sheet {result->sheets[placement.sheet]};
-
             CHECK(placement.rect.x >= 5);
             CHECK(placement.rect.y >= 5);
             CHECK(placement.rect.x + placement.rect.w <= sheet.w - 5);
@@ -163,7 +157,6 @@ TEST_CASE("Pack prefers the squarer atlas when the area is almost the same")
     for (const auto mode : {pixelpack::PackMode::good, pixelpack::PackMode::best})
     {
         const auto result {pixelpack::Pack(sizes, PackSettings {.maxW = 4096, .maxH = 4096, .mode = mode})};
-
         REQUIRE(result.has_value());
         CAPTURE(result->sheets[0].w);
         CAPTURE(result->sheets[0].h);

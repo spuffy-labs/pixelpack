@@ -1,5 +1,4 @@
 #include "gui/app/document.hpp"
-#include "core/pipeline/image_files.hpp"
 #include "core/utf8.hpp"
 #include <chrono>
 
@@ -16,7 +15,7 @@ namespace pixelpack::gui
 
     bool Document::IsBusy() const noexcept
     {
-        return packJob.valid();
+        return packJob.valid() || (shouldPack && !settings.smartFolders.empty());
     }
 
     bool Document::IsExporting() const noexcept
@@ -32,11 +31,16 @@ namespace pixelpack::gui
         return progress;
     }
 
+    bool Document::IsScanPending() const noexcept
+    {
+        return shouldScan || scanJob.valid();
+    }
+
     void Document::Export()
     {
         isExportPending = true;
 
-        if (IsBusy() || shouldPack)
+        if (IsBusy() || shouldPack || IsScanPending())
         {
             SetStatus("Generating the atlas, it will be exported when ready", false);
         }
@@ -48,6 +52,8 @@ namespace pixelpack::gui
         {
             FinishExport(exportJob.get());
         }
+
+        UpdateScan();
 
         if (packJob.valid() && shouldPack)
         {
@@ -65,22 +71,63 @@ namespace pixelpack::gui
             }
         }
 
-        if (!packJob.valid() && !exportJob.valid() && shouldPack)
+        if (!packJob.valid() && !exportJob.valid() && shouldPack && !IsScanPending())
         {
             StartPack();
         }
 
-        if (isExportPending && !packJob.valid() && !exportJob.valid() && !shouldPack)
+        if (isExportPending && !packJob.valid() && !exportJob.valid() && !shouldPack && !IsScanPending())
         {
             isExportPending = false;
             StartExport();
         }
     }
 
+    void Document::UpdateScan()
+    {
+        if (IsReady(scanJob))
+        {
+            ApplyScan(scanJob.get());
+        }
+
+        if (shouldScan && !scanJob.valid())
+        {
+            StartScan();
+        }
+    }
+
+    void Document::StartScan()
+    {
+        shouldScan = false;
+        scanStop = std::stop_source {};
+        scanJob = std::async(std::launch::async, [folders = settings.smartFolders, output = settings.output, generation = scanGeneration, token = scanStop.get_token()]
+        {
+            return MakeSnapshot(folders, output, generation, token);
+        });
+    }
+
+    void Document::ApplyScan(FolderSnapshot snapshot)
+    {
+        const auto isCurrent {snapshot.generation == scanGeneration};
+        const auto isNew {appliedGeneration != scanGeneration};
+
+        if (!isCurrent || (!isNew && snapshot.fingerprint == fingerprint))
+        {
+            return;
+        }
+
+        appliedGeneration = snapshot.generation;
+        fingerprint = snapshot.fingerprint;
+        scans = std::move(snapshot.scans);
+        folders = std::move(snapshot.folders);
+        spritePaths = std::move(snapshot.spritePaths);
+        ++filesRevision;
+        shouldPack = true;
+    }
+
     void Document::StartPack()
     {
         shouldPack = false;
-        fingerprint = FingerprintImages(settings.smartFolders, settings.output);
 
         if (settings.smartFolders.empty())
         {
@@ -91,9 +138,9 @@ namespace pixelpack::gui
 
         jobEpoch = epoch;
         stop = std::stop_source {};
-        packJob = std::async(std::launch::async, [copy = settings, token = stop.get_token()]
+        packJob = std::async(std::launch::async, [copy = settings, files = scans, cache = imageCache, token = stop.get_token()]
         {
-            return BuildAtlas(copy, token);
+            return BuildAtlas(copy, files, *cache, token);
         });
     }
 
@@ -163,6 +210,7 @@ namespace pixelpack::gui
     {
         ++epoch;
         built.reset();
+        imageCache = std::make_shared<ImageCache>(kImageCacheBudget);
         ++revision;
         isExportPending = false;
     }

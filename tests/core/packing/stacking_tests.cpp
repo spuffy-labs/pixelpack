@@ -28,7 +28,6 @@ TEST_CASE("FindStacks without any flag leaves every sprite alone")
 {
     const std::vector<pixelpack::Sprite> sprites {MakeNamedSprite("a", MakePatternImage(3, 2)), MakeNamedSprite("b", MakePatternImage(3, 2))};
     const auto links {pixelpack::FindStacks(sprites, {})};
-
     CHECK(links[0].master == 0);
     CHECK(links[1].master == 1);
 }
@@ -37,7 +36,6 @@ TEST_CASE("FindStacks stacks identical sprites on the first one")
 {
     const std::vector<pixelpack::Sprite> sprites {MakeNamedSprite("a", MakePatternImage(3, 2)), MakeNamedSprite("b", MakePatternImage(4, 4)), MakeNamedSprite("c", MakePatternImage(3, 2))};
     const auto links {pixelpack::FindStacks(sprites, {.shouldStackIdentical = true})};
-
     CHECK(links[0].master == 0);
     CHECK(links[1].master == 1);
     CHECK(links[2].master == 0);
@@ -53,7 +51,6 @@ TEST_CASE("FindStacks treats transparent pixels as equal whatever their color")
     second.pixels[0] = 99;
 
     const std::vector<pixelpack::Sprite> sprites {MakeNamedSprite("a", first), MakeNamedSprite("b", second)};
-
     CHECK(pixelpack::FindStacks(sprites, {.shouldStackIdentical = true})[1].master == 0);
 }
 
@@ -69,7 +66,6 @@ TEST_CASE("FindStacks finds flipped copies only when asked to")
     };
 
     const auto flipped {pixelpack::FindStacks(sprites, {.shouldStackFlipped = true})};
-
     CHECK(flipped[1].master == 0);
     CHECK(flipped[1].transform == pixelpack::Transform {.turns = 0, .isFlipped = true});
     CHECK(flipped[2].master == 0);
@@ -91,7 +87,6 @@ TEST_CASE("FindStacks finds rotated copies only when asked to")
     };
 
     const auto rotated {pixelpack::FindStacks(sprites, {.shouldStackRotated = true})};
-
     CHECK(rotated[1].master == 0);
     CHECK(rotated[1].transform == pixelpack::Transform {.turns = 1, .isFlipped = false});
     CHECK(rotated[2].master == 0);

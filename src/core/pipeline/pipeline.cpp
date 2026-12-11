@@ -97,7 +97,7 @@ namespace pixelpack
                 }
             }
 
-            return ValidateSmartFolders(settings.smartFolders);
+            return {};
         }
 
         [[nodiscard]] std::vector<Point> MakePackHull(const std::vector<Point> &spriteHull, const int extrude)
@@ -160,9 +160,9 @@ namespace pixelpack
             sprite.slice = scaledSlice;
         }
 
-        [[nodiscard]] std::expected<Sprite, std::string> LoadSprite(const ImageFile &file, const ProjectSettings &settings)
+        [[nodiscard]] std::expected<Sprite, std::string> LoadSprite(const ImageFile &file, const ProjectSettings &settings, ImageCache &cache)
         {
-            auto image {ReadImage(file.path)};
+            auto image {cache.Read(file)};
 
             if (!image)
             {
@@ -206,7 +206,7 @@ namespace pixelpack
             return sprite;
         }
 
-        [[nodiscard]] std::expected<std::vector<Sprite>, std::string> LoadSprites(const std::vector<ImageFile> &files, const ProjectSettings &settings, const std::stop_token stop)
+        [[nodiscard]] std::expected<std::vector<Sprite>, std::string> LoadSprites(const std::vector<ImageFile> &files, const ProjectSettings &settings, ImageCache &cache, const std::stop_token stop)
         {
             std::vector<Sprite> sprites {};
 
@@ -217,7 +217,7 @@ namespace pixelpack
                     return std::unexpected(std::string {kCancelled});
                 }
 
-                auto sprite {LoadSprite(file, settings)};
+                auto sprite {LoadSprite(file, settings, cache)};
 
                 if (!sprite)
                 {
@@ -227,6 +227,7 @@ namespace pixelpack
                 sprites.push_back(std::move(*sprite));
             }
 
+            cache.Prune();
             return sprites;
         }
     }
@@ -238,8 +239,24 @@ namespace pixelpack
             return std::unexpected(valid.error());
         }
 
+        if (const auto valid {ValidateSmartFolders(settings.smartFolders)}; !valid)
+        {
+            return std::unexpected(valid.error());
+        }
+
+        ImageCache cache {0};
+        return BuildAtlas(settings, ScanFolders(settings.smartFolders, settings.output, stop), cache, stop);
+    }
+
+    std::expected<BuiltAtlas, std::string> BuildAtlas(const ProjectSettings &settings, const std::vector<FolderScan> &scans, ImageCache &cache, const std::stop_token stop)
+    {
+        if (const auto valid {ValidateSettings(settings)}; !valid)
+        {
+            return std::unexpected(valid.error());
+        }
+
         const auto limited {LimitToDataFormat(settings)};
-        const auto files {CollectImageFiles(limited.smartFolders, limited.output)};
+        const auto files {MergeScans(scans)};
 
         if (!files)
         {
@@ -251,7 +268,7 @@ namespace pixelpack
             return std::unexpected("no images found in the smart folders");
         }
 
-        auto sprites {LoadSprites(*files, limited, stop)};
+        auto sprites {LoadSprites(*files, limited, cache, stop)};
 
         if (!sprites)
         {

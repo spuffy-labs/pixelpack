@@ -5,9 +5,7 @@
 namespace
 {
     using pixelpack::test::MakeProjectSettings;
-
     using pixelpack::test::WriteSampleSprites;
-
     using pixelpack::test::WriteSprite;
 
     void WriteBlock(const std::filesystem::path &path, const int w, const int h, const int left, const int top, const int right, const int bottom, const std::uint8_t value)
@@ -19,7 +17,6 @@ namespace
             for (int x {left}; x <= right; ++x)
             {
                 const auto idx {pixelpack::ComputePixelOffset(w, x, y)};
-
                 image.pixels[idx] = value;
                 image.pixels[idx + pixelpack::kAlphaChannel] = 255;
             }
@@ -38,7 +35,6 @@ TEST_CASE("BuildAtlas scales the sprites")
     settings.scale = 50;
 
     const auto built {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(built.has_value());
     CHECK(built->sprites[0].image.w == 4);
     CHECK(built->sprites[1].image.w == 2);
@@ -55,6 +51,7 @@ TEST_CASE("RunPack scales single sprites and folders and writes the factor to th
     WriteSprite(dir.GetPath() / "in" / "a.png", 100, 100, 10);
     WriteSprite(dir.GetPath() / "in" / "sub" / "b.png", 40, 20, 20);
     WriteSprite(dir.GetPath() / "in" / "sub" / "c.png", 30, 30, 30);
+    
     auto settings {MakeProjectSettings(dir.GetPath() / "in", dir.GetPath() / "out" / "atlas")};
     settings.scale = 50;
     settings.layout = pixelpack::JsonLayout::hash;
@@ -64,7 +61,6 @@ TEST_CASE("RunPack scales single sprites and folders and writes the factor to th
 
     const auto json = nlohmann::json::parse(pixelpack::test::ReadText(dir.GetPath() / "out" / "atlas.json"));
     const auto &frames {json["frames"]};
-
     CHECK(frames["a.png"]["frame"]["w"] == 5);
     CHECK(frames["a.png"]["sourceSize"]["w"] == 5);
     CHECK(frames["a.png"]["scale"] == 0.1);
@@ -84,8 +80,8 @@ TEST_CASE("RunPack stores identical sprites once and exports the stack")
     WriteSprite(dir.GetPath() / "in" / "a.png", 8, 8, 10);
     WriteSprite(dir.GetPath() / "in" / "b.png", 8, 8, 10);
     WriteSprite(dir.GetPath() / "in" / "c.png", 4, 4, 20);
+    
     auto settings {MakeProjectSettings(dir.GetPath() / "in", dir.GetPath() / "out" / "atlas")};
-
     const auto plain {pixelpack::BuildAtlas(settings)};
     settings.stack.shouldStackIdentical = true;
     const auto built {pixelpack::BuildAtlas(settings)};
@@ -100,7 +96,6 @@ TEST_CASE("RunPack stores identical sprites once and exports the stack")
     CHECK(report->stackedCount == 1);
 
     const auto json = nlohmann::json::parse(pixelpack::test::ReadText(report->dataPaths[0]));
-
     REQUIRE(json["frames"].size() == 3);
     CHECK(json["frames"][1]["stack"]["of"] == "a.png");
     CHECK_FALSE(json["frames"][0].contains("stack"));
@@ -122,16 +117,13 @@ TEST_CASE("RunPack stacks flipped and rotated sprites")
     REQUIRE(pixelpack::WriteTexture(pixelpack::ApplyTransform(image, {.turns = 1, .isFlipped = false}), dir.GetPath() / "in" / "c.png").has_value());
 
     auto settings {MakeProjectSettings(dir.GetPath() / "in", dir.GetPath() / "atlas")};
-
     CHECK(pixelpack::BuildAtlas(settings)->links[1].master == 1);
-
     settings.stack.shouldStackFlipped = true;
     CHECK(pixelpack::BuildAtlas(settings)->links[1].master == 0);
     CHECK(pixelpack::BuildAtlas(settings)->links[2].master == 2);
-
     settings.stack.shouldStackRotated = true;
+    
     const auto built {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(built.has_value());
     CHECK(built->links[1].master == 0);
     CHECK(built->links[2].master == 0);
@@ -154,23 +146,20 @@ TEST_CASE("RunPack writes Spine and Godot data and packs apart the copies they c
 
     auto settings {MakeProjectSettings(dir.GetPath() / "in", dir.GetPath() / "atlas")};
     settings.stack.shouldStackFlipped = true;
+
     settings.dataFormat = pixelpack::DataFormat::spine;
-
     const auto spine {pixelpack::RunPack(settings)};
-
     REQUIRE(spine.has_value());
     CHECK(spine->stackedCount == 0);
     REQUIRE(spine->dataPaths == std::vector {dir.GetPath() / "atlas.atlas"});
 
     const auto text {pixelpack::test::ReadText(spine->dataPaths[0])};
-
     CHECK(text.starts_with("atlas.png\n"));
     CHECK(text.contains("\na\n  bounds: "));
     CHECK(text.contains("\nui/b\n  bounds: "));
 
     settings.dataFormat = pixelpack::DataFormat::godot;
     const auto godot {pixelpack::RunPack(settings)};
-
     REQUIRE(godot.has_value());
     REQUIRE(godot->dataPaths == std::vector {dir.GetPath() / "atlas"});
     CHECK(pixelpack::test::ReadText(dir.GetPath() / "atlas" / "a.tres").contains("path=\"../atlas.png\""));
@@ -188,7 +177,6 @@ TEST_CASE("BuildAtlas keeps the 9-slices upright for Spine")
     settings.spriteSlices = {{dir.GetPath() / "in" / "bar.png", pixelpack::NineSlice {.borders = {.left = 3, .right = 3}}}};
 
     CHECK(pixelpack::BuildAtlas(settings).has_value());
-
     settings.dataFormat = pixelpack::DataFormat::spine;
     CHECK_FALSE(pixelpack::BuildAtlas(settings).has_value());
 }
@@ -200,10 +188,9 @@ TEST_CASE("BuildAtlas trims the sprites and remembers the original size")
     pixelpack::ProjectSettings settings {.smartFolders = {dir.GetPath() / "in"}};
 
     CHECK(pixelpack::BuildAtlas(settings)->sprites[0].image.w == 10);
-
     settings.trim.mode = pixelpack::TrimMode::trim;
+    
     const auto built {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(built.has_value());
     CHECK(built->sprites[0].image.w == 5);
     CHECK(built->sprites[0].image.h == 5);
@@ -228,11 +215,9 @@ TEST_CASE("RunPack exports the trim data in the chosen mode")
     settings.trim.mode = pixelpack::TrimMode::keepPosition;
 
     const auto report {pixelpack::RunPack(settings)};
-
     REQUIRE(report.has_value());
 
     const auto json = nlohmann::json::parse(pixelpack::test::ReadText(report->dataPaths[0]));
-
     CHECK(json["frames"][0]["sourceSize"]["w"] == 5);
     CHECK(json["frames"][0]["spriteSourceSize"]["x"] == 2);
     CHECK(json["frames"][0]["trimmed"] == true);
@@ -248,12 +233,10 @@ TEST_CASE("Sprites with the same visible pixels are stacked even when their offs
     settings.stack.shouldStackIdentical = true;
 
     const auto report {pixelpack::RunPack(settings)};
-
     REQUIRE(report.has_value());
     CHECK(report->stackedCount == 1);
 
     const auto json = nlohmann::json::parse(pixelpack::test::ReadText(report->dataPaths[0]));
-
     CHECK(json["frames"][0]["spriteSourceSize"]["x"] == 2);
     CHECK(json["frames"][1]["spriteSourceSize"]["x"] == 5);
     CHECK(json["frames"][1]["sourceSize"]["w"] == 12);
@@ -269,12 +252,10 @@ TEST_CASE("BuildAtlas extrudes the sprites and keeps the border padding")
     settings.pack.borderPadding = 3;
 
     const auto built {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(built.has_value());
 
     const auto &rect {built->layout.placements[0].rect};
     const auto &atlas {built->images[0]};
-
     CHECK(rect.w == 4);
     CHECK(rect.x >= 5);
     CHECK(rect.y >= 5);
@@ -295,16 +276,13 @@ TEST_CASE("The polygon outline trim mode exports a mesh with any placing method"
     settings.trim.mode = pixelpack::TrimMode::polygon;
 
     const auto built {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(built.has_value());
     CHECK(built->sprites[0].hull.size() >= 4);
     CHECK(built->images[0].pixels[pixelpack::ComputePixelOffset(built->images[0].w, 0, 0)] == 0);
-
     settings.trim.mode = pixelpack::TrimMode::none;
     settings.pack.method = pixelpack::PlacingMethod::polygon;
 
     const auto forced {pixelpack::BuildAtlas(settings)};
-
     REQUIRE(forced.has_value());
     CHECK(forced->sprites[0].image.w == 5);
     CHECK(pixelpack::GetEffectiveTrimMode(settings) == pixelpack::TrimMode::polygon);
@@ -326,7 +304,6 @@ TEST_CASE("RunPack keeps 9-slice sprites whole, compresses them and writes the b
 
     const auto json = nlohmann::json::parse(pixelpack::test::ReadText(dir.GetPath() / "out" / "atlas.json"));
     const auto &button {json["frames"]["button.png"]};
-
     CHECK(button["frame"]["w"] == 5);
     CHECK(button["frame"]["h"] == 5);
     CHECK(button["nineSlice"]["size"] == nlohmann::json {{"w", 10}, {"h", 5}});

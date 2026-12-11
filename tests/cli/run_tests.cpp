@@ -48,7 +48,6 @@ namespace
 TEST_CASE("The version flag prints the version")
 {
     const auto result {RunCli({"--version"})};
-
     CHECK(result.code == 0);
     CHECK(result.out == std::string {pixelpack::GetVersion()} + "\n");
     CHECK(result.err.empty());
@@ -57,7 +56,6 @@ TEST_CASE("The version flag prints the version")
 TEST_CASE("Help lists the options of the pack command")
 {
     const auto result {RunCli({"pack", "--help"})};
-
     CHECK(result.code == 0);
     CHECK(result.out.contains("--max-size"));
     CHECK(result.out.contains("--nine-slice"));
@@ -67,7 +65,6 @@ TEST_CASE("Help lists the options of the pack command")
 TEST_CASE("A missing command is an error")
 {
     const auto result {RunCli({})};
-
     CHECK(result.code != 0);
     CHECK(result.err.contains("A subcommand is required"));
     CHECK(result.out.empty());
@@ -79,7 +76,6 @@ TEST_CASE("Pack writes the atlas and the data file")
     WriteSampleSprites(dir.GetPath() / "in");
 
     const auto result {RunCli(MakePackArguments(dir.GetPath() / "in", dir.GetPath() / "out" / "atlas"))};
-
     CHECK(result.code == 0);
     CHECK(result.out.contains("Packed 2 sprites (0 stacked) into 1 atlas(es)"));
     CHECK(result.err.empty());
@@ -91,7 +87,6 @@ TEST_CASE("Pack without a smart folder fails")
 {
     const TempDir dir {"pixelpack-cli-no-input"};
     const auto result {RunCli({"pack", "-o", (dir.GetPath() / "atlas").string()})};
-
     CHECK(result.code == 1);
     CHECK(result.err.contains("no smart folder specified"));
     CHECK(result.out.empty());
@@ -101,7 +96,6 @@ TEST_CASE("A smart folder that does not exist is rejected")
 {
     const TempDir dir {"pixelpack-cli-missing-folder"};
     const auto result {RunCli({"pack", (dir.GetPath() / "missing").string()})};
-
     CHECK(result.code != 0);
     CHECK(result.err.contains("Directory does not exist"));
 }
@@ -124,7 +118,6 @@ TEST_CASE("Unknown options and out-of-range numbers are rejected")
         CAPTURE(invalid.options.front());
 
         const auto result {RunCli(MakePackArguments(dir.GetPath() / "in", dir.GetPath() / "atlas", invalid.options))};
-
         CHECK(result.code != 0);
         CHECK(result.err.contains(invalid.message));
         CHECK_FALSE(std::filesystem::exists(dir.GetPath() / "atlas.png"));
@@ -154,7 +147,6 @@ TEST_CASE("Invalid names and rules report the offending value")
         CAPTURE(invalid.options.back());
 
         const auto result {RunCli(MakePackArguments(dir.GetPath() / "in", dir.GetPath() / "atlas", invalid.options))};
-
         CHECK(result.code == 1);
         CHECK(result.err.starts_with("error: "));
         CHECK(result.err.contains(invalid.message));
@@ -168,7 +160,6 @@ TEST_CASE("A sprite larger than the atlas is reported")
     WriteSampleSprites(dir.GetPath() / "in");
 
     const auto result {RunCli(MakePackArguments(dir.GetPath() / "in", dir.GetPath() / "atlas", {"--max-size", "4"}))};
-
     CHECK(result.code == 1);
     CHECK(result.err.contains("exceeds the atlas size"));
     CHECK(result.out.empty());
@@ -182,12 +173,10 @@ TEST_CASE("Command-line options override the project file")
     WriteText(project, "smart-folders = [\"in\"]\noutput = \"out/atlas\"\nformat = \"hash\"\n");
 
     const auto fromProject {RunCli({"pack", "-p", project.string()})};
-
     REQUIRE(fromProject.code == 0);
     CHECK(nlohmann::json::parse(ReadText(dir.GetPath() / "out" / "atlas.json"))["frames"].is_object());
 
     const auto overridden {RunCli({"pack", "-p", project.string(), "--format", "array"})};
-
     REQUIRE(overridden.code == 0);
     CHECK(nlohmann::json::parse(ReadText(dir.GetPath() / "out" / "atlas.json"))["frames"].is_array());
 }
@@ -196,7 +185,6 @@ TEST_CASE("A project file that does not exist is rejected")
 {
     const TempDir dir {"pixelpack-cli-missing-project"};
     const auto result {RunCli({"pack", "-p", (dir.GetPath() / "missing.pixp").string()})};
-
     CHECK(result.code != 0);
     CHECK(result.err.contains("File does not exist"));
 }
@@ -221,12 +209,10 @@ TEST_CASE("Sprite scale and 9-slice rules reach the data file")
     WriteSprite(input / "b.png", 16, 16, 20);
 
     const auto result {RunCli(MakePackArguments(input, dir.GetPath() / "atlas", {"--format", "hash", "--sprite-scale", (input / "a.png").string() + "=0.5", "--nine-slice", (input / "b.png").string() + "=2,2,2,2"}))};
-
     REQUIRE(result.code == 0);
 
     const auto document = nlohmann::json::parse(ReadText(dir.GetPath() / "atlas.json"));
     const auto &frames {document["frames"]};
-
     CHECK(frames["a.png"]["scale"] == 0.5);
     CHECK(frames["a.png"]["sourceSize"]["w"] == 8);
     CHECK_FALSE(frames["b.png"].contains("scale"));
@@ -256,7 +242,6 @@ TEST_CASE("Multipack writes one file per atlas")
     }
 
     const auto result {RunCli(MakePackArguments(input, dir.GetPath() / "atlas", {"--multipack", "--max-size", "16"}))};
-
     REQUIRE(result.code == 0);
     CHECK(result.out.contains("into 3 atlas(es)"));
 

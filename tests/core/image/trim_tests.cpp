@@ -54,7 +54,6 @@ TEST_CASE("TrimImage never grows past the image")
 TEST_CASE("TrimImage ignores pixels below the transparency threshold")
 {
     auto image {MakeBlockImage(8, 8, 2, 2, 4, 4, 255)};
-
     image.pixels[pixelpack::ComputePixelOffset(8, 7, 7) + pixelpack::kAlphaChannel] = 10;
 
     CHECK(pixelpack::TrimImage(image, 0, 1).image.w == 6);
@@ -65,7 +64,6 @@ TEST_CASE("TrimImage ignores pixels below the transparency threshold")
 TEST_CASE("TrimImage keeps one pixel of a fully transparent image")
 {
     const auto trimmed {pixelpack::TrimImage(pixelpack::test::MakeImage(6, 6, 0), 0, 1)};
-
     CHECK(trimmed.image.w == 1);
     CHECK(trimmed.image.h == 1);
 }

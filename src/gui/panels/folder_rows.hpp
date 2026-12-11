@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui/app/document.hpp"
+#include "gui/app/folder_snapshot.hpp"
 #include "gui/panels/sprite_tree.hpp"
 #include <cstddef>
 #include <filesystem>

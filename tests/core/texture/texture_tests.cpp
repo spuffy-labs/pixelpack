@@ -46,7 +46,6 @@ TEST_CASE("PNG textures round-trip every pixel")
 TEST_CASE("Encoding is deterministic")
 {
     const auto image {MakeGradient()};
-
     CHECK(*pixelpack::EncodeTexture(image, {}) == *pixelpack::EncodeTexture(image, {}));
 }
 
@@ -60,7 +59,6 @@ TEST_CASE("Every PNG compression level is lossless")
         settings.compression = level;
 
         const auto bytes {pixelpack::EncodeTexture(image, settings)};
-
         REQUIRE(bytes.has_value());
         CHECK(pixelpack::DecodeImage(*bytes)->pixels == image.pixels);
     }
@@ -83,11 +81,9 @@ TEST_CASE("Every supported texture and pixel format combination encodes and deco
             auto image {MakeGradient()};
             pixelpack::ConvertPixels(image, pixel.value);
             const auto bytes {pixelpack::EncodeTexture(image, MakeTextureSettings(format.value, pixel.value))};
-
             REQUIRE(bytes.has_value());
 
             const auto decoded {pixelpack::DecodeImage(*bytes)};
-
             REQUIRE(decoded.has_value());
             CHECK(decoded->w == 16);
             CHECK(decoded->h == 8);
@@ -257,16 +253,13 @@ TEST_CASE("Bleed leaves an image without opaque pixels alone")
 {
     auto image {pixelpack::test::MakeImage(3, 3, 0)};
     const auto before {image.pixels};
-
     pixelpack::ApplyTransparency(image, pixelpack::Transparency::bleed);
-
     CHECK(image.pixels == before);
 }
 
 TEST_CASE("WriteTexture reports an unwritable path")
 {
     const pixelpack::test::TempDir dir {"pixelpack-texture-unwritable"};
-
     CHECK_FALSE(pixelpack::WriteTexture(MakeGradient(), dir.GetPath() / "missing" / "atlas.png").has_value());
 }
 

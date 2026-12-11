@@ -7,11 +7,13 @@
 #include "core/image/trim.hpp"
 #include "core/packing/packer.hpp"
 #include "core/packing/stacking.hpp"
-#include "core/pipeline/file_tree.hpp"
+#include "core/pipeline/image_cache.hpp"
+#include "core/pipeline/image_files.hpp"
 #include "core/pipeline/pipeline.hpp"
 #include "core/project/project.hpp"
 #include "core/texture/texture.hpp"
 #include "gui/app/export_progress.hpp"
+#include "gui/app/folder_snapshot.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -30,14 +32,6 @@ namespace pixelpack::gui
 {
     inline constexpr auto kMaxPadding {512};
     inline constexpr std::string_view kOutputName {"atlas"};
-
-    struct FolderView
-    {
-        std::size_t fileCount {0};
-        std::filesystem::path path {};
-        std::string error {};
-        FileTree tree {};
-    };
 
     struct Status
     {
@@ -96,8 +90,13 @@ namespace pixelpack::gui
             ExportProgress progress {};
         };
 
+        [[nodiscard]] bool IsScanPending() const noexcept;
         void MarkEdited(const bool shouldRepack);
         void SyncOutput();
+        void ResetFolders();
+        void UpdateScan();
+        void StartScan();
+        void ApplyScan(FolderSnapshot snapshot);
         void StartPack();
         void ApplyPackResult(std::expected<BuiltAtlas, std::string> result);
         void StartExport();
@@ -105,21 +104,28 @@ namespace pixelpack::gui
         void DiscardAtlas();
 
         std::uint64_t fingerprint {0};
+        std::uint64_t scanGeneration {0};
+        std::uint64_t appliedGeneration {0};
         std::size_t revision {0};
         std::size_t filesRevision {0};
         std::uint64_t epoch {0};
         std::uint64_t jobEpoch {0};
         bool isDirty {false};
         bool shouldPack {false};
+        bool shouldScan {false};
         bool isExportPending {false};
         ProjectSettings settings {};
         std::optional<std::filesystem::path> projectPath {};
         std::shared_ptr<const BuiltAtlas> built {};
+        std::shared_ptr<ImageCache> imageCache {std::make_shared<ImageCache>(kImageCacheBudget)};
         std::vector<FolderView> folders {};
+        std::vector<FolderScan> scans {};
         std::vector<std::filesystem::path> spritePaths {};
         Status status {};
+        std::future<FolderSnapshot> scanJob {};
         std::future<std::expected<BuiltAtlas, std::string>> packJob {};
         std::future<std::expected<PackReport, std::string>> exportJob {};
+        std::stop_source scanStop {};
         std::stop_source stop {};
         std::shared_ptr<ExportState> exportState {std::make_shared<ExportState>()};
     };

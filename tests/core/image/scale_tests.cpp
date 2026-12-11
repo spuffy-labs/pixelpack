@@ -23,14 +23,12 @@ namespace
 TEST_CASE("Scale at 100 percent returns the image unchanged")
 {
     const auto image {MakeSolidImage(5, 3, 10, 20, 30, 40)};
-
     CHECK(pixelpack::ScaleImage(image, 100, pixelpack::ScaleMode::lanczos).pixels == image.pixels);
 }
 
 TEST_CASE("Scale rounds the new size and never goes below one pixel")
 {
     const auto image {MakeSolidImage(10, 10, 1, 2, 3, 255)};
-
     CHECK(pixelpack::ScaleImage(image, 50, pixelpack::ScaleMode::bilinear).w == 5);
     CHECK(pixelpack::ScaleImage(image, 33, pixelpack::ScaleMode::bilinear).w == 3);
     CHECK(pixelpack::ScaleImage(image, 1, pixelpack::ScaleMode::bilinear).w == 1);
@@ -64,7 +62,7 @@ TEST_CASE("Nearest scaling copies existing pixels")
 {
     pixelpack::Image image {.w = 4, .h = 1, .pixels = {10, 0, 0, 255, 20, 0, 0, 255, 30, 0, 0, 255, 40, 0, 0, 255}};
     const auto scaled {pixelpack::ScaleImage(image, 50, pixelpack::ScaleMode::nearest)};
-
+    
     REQUIRE(scaled.w == 2);
     CHECK(scaled.pixels[0] == 20);
     CHECK(scaled.pixels[4] == 40);

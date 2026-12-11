@@ -1,5 +1,4 @@
 #include "gui/app/document.hpp"
-#include "core/pipeline/image_files.hpp"
 #include "core/utf8.hpp"
 #include <algorithm>
 #include <span>
@@ -23,41 +22,12 @@ namespace pixelpack::gui
             auto result {std::filesystem::absolute(path).lexically_normal()};
             return result.has_filename() ? result : result.parent_path();
         }
-
-        void AppendSpritePaths(const FileTree &tree, const std::filesystem::path &dir, std::vector<std::filesystem::path> &paths)
-        {
-            for (const auto &folder : tree.folders)
-            {
-                AppendSpritePaths(folder, dir / ConvertFromUtf8(folder.name), paths);
-            }
-
-            for (const auto &file : tree.files)
-            {
-                paths.push_back(dir / ConvertFromUtf8(file));
-            }
-        }
-
-        [[nodiscard]] FolderView MakeFolderView(const std::filesystem::path &path, const std::filesystem::path &output, std::vector<std::filesystem::path> &spritePaths)
-        {
-            FolderView view {.path = path};
-            const auto names {ListImageNames(path, output)};
-
-            if (!names)
-            {
-                view.error = names.error();
-                return view;
-            }
-
-            view.fileCount = names->size();
-            view.tree = BuildFileTree(*names);
-            AppendSpritePaths(view.tree, path, spritePaths);
-            return view;
-        }
     }
 
     Document::~Document()
     {
         stop.request_stop();
+        scanStop.request_stop();
     }
 
     std::size_t Document::GetFilesRevision() const noexcept
@@ -91,7 +61,7 @@ namespace pixelpack::gui
         SyncOutput();
         isDirty = false;
         shouldPack = true;
-        RefreshFolders();
+        ResetFolders();
         SetStatus(std::format("Opened {}", GetName()), false);
         return true;
     }
@@ -167,7 +137,7 @@ namespace pixelpack::gui
     {
         settings = ProjectSettings {};
         projectPath.reset();
-        RefreshFolders();
+        ResetFolders();
         isDirty = false;
         shouldPack = true;
         DiscardAtlas();
@@ -191,6 +161,8 @@ namespace pixelpack::gui
         }
 
         settings.smartFolders.push_back(folder);
+        folders.push_back(MakeScanningView(folder));
+        ++filesRevision;
         RefreshFolders();
         MarkEdited(true);
     }
@@ -198,31 +170,39 @@ namespace pixelpack::gui
     void Document::RemoveFolder(const std::size_t idx)
     {
         settings.smartFolders.erase(settings.smartFolders.begin() + static_cast<std::ptrdiff_t>(idx));
+        folders.erase(folders.begin() + static_cast<std::ptrdiff_t>(idx));
+        spritePaths = CollectSpritePaths(folders);
+        ++filesRevision;
         RefreshFolders();
         MarkEdited(true);
     }
 
-    void Document::RefreshFolders()
+    void Document::ResetFolders()
     {
         folders.clear();
         spritePaths.clear();
+        scans.clear();
+        fingerprint = 0;
         ++filesRevision;
 
         for (const auto &path : settings.smartFolders)
         {
-            folders.push_back(MakeFolderView(path, settings.output, spritePaths));
+            folders.push_back(MakeScanningView(path));
         }
+
+        RefreshFolders();
+    }
+
+    void Document::RefreshFolders()
+    {
+        ++scanGeneration;
+        scanStop.request_stop();
+        shouldScan = true;
     }
 
     void Document::CheckDisk()
     {
-        if (FingerprintImages(settings.smartFolders, settings.output) == fingerprint)
-        {
-            return;
-        }
-
-        RefreshFolders();
-        shouldPack = true;
+        shouldScan = true;
     }
 
     void Document::SetStatus(std::string text, const bool isError)

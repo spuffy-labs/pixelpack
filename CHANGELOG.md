@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-11
+
+### Fixed
+
+- The app no longer freezes when a smart folder is on a slow or remote disk, such as a WSL2 folder opened from Windows. Folders are now read in the background, so the window stays responsive while they are scanned.
+- Reading a smart folder is several times faster: the folder is walked once and every image is no longer opened just to check its size and date, which is very slow on network and WSL2 paths.
+- Packing again after a change to the settings no longer reads every image from disk again: images that did not change are kept in memory.
+- Images are read from disk in one go, which is faster on network and WSL2 paths.
+
+### Changed
+
+- A smart folder that is still being read shows "Scanning…" instead of an empty list.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed

@@ -4,11 +4,8 @@
 namespace
 {
     using pixelpack::PackSettings;
-
     using pixelpack::Size;
-
     using pixelpack::test::IsValidLayout;
-
     using pixelpack::test::MakeManySizes;
 }
 
@@ -24,7 +21,6 @@ TEST_CASE("Every placing method produces a valid layout")
             CAPTURE(padding);
 
             const auto result {pixelpack::Pack(sizes, PackSettings {.maxW = 512, .maxH = 512, .padding = padding, .method = method.value})};
-
             REQUIRE(result.has_value());
             CHECK(result->sheets.size() == 1);
             CHECK(IsValidLayout(*result, sizes, padding));
@@ -66,7 +62,6 @@ TEST_CASE("Rotation lets sprites fit that would not fit otherwise")
 
         const auto plain {pixelpack::Pack(sizes, PackSettings {.maxW = 10, .maxH = 10, .method = method})};
         const auto rotated {pixelpack::Pack(sizes, PackSettings {.maxW = 10, .maxH = 10, .canRotate = true, .method = method})};
-
         CHECK_FALSE(plain.has_value());
         REQUIRE(rotated.has_value());
         CHECK(IsValidLayout(*rotated, sizes, 0));
@@ -90,7 +85,6 @@ TEST_CASE("Rotation leaves the upright sprites as they are")
     CHECK_FALSE(pixelpack::Pack(sizes, settings, {}, {true, false}).has_value());
 
     const auto result {pixelpack::Pack(sizes, settings, {}, {false, true})};
-
     REQUIRE(result.has_value());
     CHECK(result->placements[0].isRotated);
     CHECK_FALSE(result->placements[1].isRotated);
@@ -118,7 +112,6 @@ TEST_CASE("Pack reports an outline count that does not match the sprites")
 {
     const std::vector<Size> sizes {{8, 8}, {8, 8}};
     const std::vector<std::vector<pixelpack::Point>> hulls {{{.x = 0, .y = 0}, {.x = 8, .y = 0}, {.x = 8, .y = 8}}};
-
     CHECK_FALSE(pixelpack::Pack(sizes, PackSettings {.method = pixelpack::PlacingMethod::polygon}, hulls).has_value());
 }
 
@@ -141,7 +134,6 @@ TEST_CASE("Every pack mode produces a valid layout")
         CAPTURE(mode.name);
 
         const auto result {pixelpack::Pack(sizes, PackSettings {.maxW = 512, .maxH = 512, .padding = 1, .mode = mode.value})};
-
         REQUIRE(result.has_value());
         CHECK(IsValidLayout(*result, sizes, 1));
     }
@@ -169,7 +161,6 @@ TEST_CASE("Every heuristic produces a valid layout")
             CAPTURE(mode.name);
 
             const auto result {pixelpack::Pack(sizes, PackSettings {.maxW = 512, .maxH = 512, .padding = 1, .mode = mode.value, .heuristic = heuristic.value})};
-
             REQUIRE(result.has_value());
             CHECK(IsValidLayout(*result, sizes, 1));
         }

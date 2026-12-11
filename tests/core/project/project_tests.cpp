@@ -9,7 +9,6 @@ TEST_CASE("LoadProject reads every key and resolves paths next to the project fi
     pixelpack::test::WriteText(file, "smart-folders = [\"sprites\", \"ui/icons\"]\noutput = \"build/atlas\"\nmax-size = 2048\npadding = 2\nformat = \"hash\"\n");
 
     const auto settings {pixelpack::LoadProject(file)};
-
     REQUIRE(settings.has_value());
     REQUIRE(settings->smartFolders.size() == 2);
     CHECK(settings->smartFolders[0] == dir.GetPath() / "game" / "sprites");
@@ -25,7 +24,6 @@ TEST_CASE("LoadProject rejects the old single input key")
     const pixelpack::test::TempDir dir {"pixelpack-project-legacy"};
     const auto file {dir.GetPath() / "hero.pixp"};
     pixelpack::test::WriteText(file, "input = \"sprites\"\n");
-
     CHECK_FALSE(pixelpack::LoadProject(file).has_value());
 }
 
@@ -36,7 +34,6 @@ TEST_CASE("LoadProject keeps the defaults and writes the output next to the proj
     pixelpack::test::WriteText(file, "padding = 1\n");
 
     const auto settings {pixelpack::LoadProject(file)};
-
     REQUIRE(settings.has_value());
     CHECK(settings->pack.padding == 1);
     CHECK(settings->pack.maxW == pixelpack::kDefaultMaxAtlasSize);
@@ -57,11 +54,11 @@ TEST_CASE("SaveProject and LoadProject round-trip the settings")
         .smartFolders = {dir.GetPath() / "game" / "sprites", dir.GetPath() / "shared" / "ui"},
         .output = dir.GetPath() / "game" / "build" / "atlas"
     };
+
     std::filesystem::create_directories(file.parent_path());
-
     REQUIRE(pixelpack::SaveProject(file, saved).has_value());
+    
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->pack.maxW == 1024);
     CHECK(loaded->pack.maxH == 2048);
@@ -92,7 +89,6 @@ TEST_CASE("SaveProject stores paths relative to the project file")
 TEST_CASE("SaveProject reports an unwritable path")
 {
     const pixelpack::test::TempDir dir {"pixelpack-project-unwritable"};
-
     CHECK_FALSE(pixelpack::SaveProject(dir.GetPath() / "missing" / "hero.pixp", {}).has_value());
 }
 
@@ -130,7 +126,6 @@ TEST_CASE("LimitToDataFormat turns off only what the data format cannot describe
 
     settings.dataFormat = pixelpack::DataFormat::spine;
     const auto spine {pixelpack::LimitToDataFormat(settings)};
-
     CHECK(spine.pack.canRotate);
     CHECK(spine.pack.method == pixelpack::PlacingMethod::maxRects);
     CHECK(spine.trim.mode == pixelpack::TrimMode::trim);
@@ -141,15 +136,14 @@ TEST_CASE("LimitToDataFormat turns off only what the data format cannot describe
     settings.dataFormat = pixelpack::DataFormat::godot;
     settings.pack.method = pixelpack::PlacingMethod::maxRects;
     settings.trim.mode = pixelpack::TrimMode::keepPosition;
+    
     const auto godot {pixelpack::LimitToDataFormat(settings)};
-
     CHECK_FALSE(godot.pack.canRotate);
     CHECK(godot.trim.mode == pixelpack::TrimMode::trim);
 
     settings.spriteSlices = {{"ui", pixelpack::NineSlice {}}};
     settings.dataFormat = pixelpack::DataFormat::sparrow;
     const auto sparrow {pixelpack::LimitToDataFormat(settings)};
-
     CHECK_FALSE(sparrow.pack.canRotate);
     CHECK(sparrow.spriteSlices.empty());
     settings.dataFormat = pixelpack::DataFormat::phaser;
@@ -171,7 +165,6 @@ TEST_CASE("LoadProject reads the size settings")
     pixelpack::test::WriteText(file, "max-size = 1024\nmax-height = 512\nfixed-width = 300\nsize-constraint = \"power-of-2\"\nforce-square = true\n");
 
     const auto settings {pixelpack::LoadProject(file)};
-
     REQUIRE(settings.has_value());
     CHECK(settings->pack.maxW == 1024);
     CHECK(settings->pack.maxH == 512);
@@ -207,8 +200,8 @@ TEST_CASE("LoadProject reads the texture settings")
     CHECK(settings->texture.transparency == pixelpack::Transparency::bleed);
 
     pixelpack::test::WriteText(file, "texture-format = \"jpeg\"\n");
+    
     const auto adapted {pixelpack::LoadProject(file)};
-
     REQUIRE(adapted.has_value());
     CHECK(adapted->texture.pixel != pixelpack::PixelFormat::rgba8888);
     CHECK(pixelpack::ValidateTexture(adapted->texture).has_value());
@@ -218,7 +211,6 @@ TEST_CASE("LoadProject reads the texture settings")
 
     pixelpack::test::WriteText(file, "texture-format = \"jpeg\"\npixel-format = \"rgb888\"\n");
     const auto defaults {pixelpack::LoadProject(file)};
-
     REQUIRE(defaults.has_value());
     CHECK(defaults->texture.compression == 90);
 
@@ -240,8 +232,8 @@ TEST_CASE("SaveProject and LoadProject round-trip the texture settings")
     saved.texture = {.compression = 60, .format = pixelpack::TextureFormat::jpeg, .pixel = pixelpack::PixelFormat::gray, .transparency = pixelpack::Transparency::premultiply};
 
     REQUIRE(pixelpack::SaveProject(file, saved).has_value());
+    
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->texture.format == pixelpack::TextureFormat::jpeg);
     CHECK(loaded->texture.pixel == pixelpack::PixelFormat::gray);
@@ -256,7 +248,6 @@ TEST_CASE("LoadProject reads the layout settings")
     pixelpack::test::WriteText(file, "scale = 50\nscale-mode = \"lanczos\"\nplacing-method = \"polygon\"\nmultipack = true\nrotate = true\nstack-identical = true\nstack-flipped = true\nstack-rotated = true\n");
 
     const auto settings {pixelpack::LoadProject(file)};
-
     REQUIRE(settings.has_value());
     CHECK(settings->scale == 50);
     CHECK(settings->scaleMode == pixelpack::ScaleMode::lanczos);
@@ -316,8 +307,8 @@ TEST_CASE("SaveProject and LoadProject round-trip the layout settings")
     saved.stack = {.shouldStackIdentical = true, .shouldStackFlipped = false, .shouldStackRotated = true};
 
     REQUIRE(pixelpack::SaveProject(file, saved).has_value());
+    
     const auto loaded {pixelpack::LoadProject(file)};
-
     REQUIRE(loaded.has_value());
     CHECK(loaded->pack.method == pixelpack::PlacingMethod::grid);
     CHECK(loaded->pack.mode == pixelpack::PackMode::fast);

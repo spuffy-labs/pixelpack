@@ -69,7 +69,7 @@ namespace pixelpack::gui
         {
             auto *const drawList {ImGui::GetWindowDrawList()};
             const auto name {ConvertToUtf8(folder.path.filename().empty() ? folder.path : folder.path.filename())};
-            const auto count {std::to_string(folder.fileCount)};
+            const auto count {folder.isScanning ? std::string {"\u2026"} : std::to_string(folder.fileCount)};
             const auto ink {isSelected ? GetColors().onPink : GetColors().ink};
             const auto isRowHovered {ImGui::IsMouseHoveringRect(ImVec2 {rowLeft, item.Min.y}, ImVec2 {rowRight, item.Max.y})};
             const auto x {item.Min.x + ImGui::GetTreeNodeToLabelSpacing()};
@@ -113,6 +113,12 @@ namespace pixelpack::gui
 
         void DrawFolderContents(const FolderView &folder, TreeContext &context)
         {
+            if (folder.isScanning)
+            {
+                DrawHeading("Scanning\u2026", GetFonts().strong, kTextSize, GetColors().mutedInk);
+                return;
+            }
+
             if (!folder.error.empty())
             {
                 DrawHeading(folder.error.c_str(), GetFonts().strong, kTextSize, GetColors().pinkInk);
