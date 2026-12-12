@@ -27,12 +27,38 @@ namespace pixelpack::gui
         constexpr auto kEmptyStateTopRatio {0.36F};
         constexpr auto kFieldLabelRatio {0.46F};
         constexpr auto kFieldLabelGap {10.0F};
+        constexpr auto kFieldLinkSize {ImVec2 {18.0F, 30.0F}};
 
         [[nodiscard]] ImU32 ComputeSectionChevronColor(const bool isHovered, const bool isOpen) noexcept
         {
             return isHovered
                 ? GetColors().overprint
                 : isOpen ? GetColors().pinkInk : GetColors().blue;
+        }
+
+        [[nodiscard]] float ComputeFieldLabelWidth()
+        {
+            return std::floor(ImGui::GetContentRegionAvail().x * kFieldLabelRatio);
+        }
+
+        [[nodiscard]] constexpr float ComputeFieldTextLimit(const float labelW) noexcept
+        {
+            return labelW - kFieldLabelGap;
+        }
+
+        void PushFieldLabelFont()
+        {
+            ImGui::PushFont(GetFonts().strong, kTextSize);
+        }
+
+        [[nodiscard]] ImVec2 MeasureFieldLabel(const char *const label, const float labelW)
+        {
+            PushFieldLabelFont();
+
+            const auto size {ImGui::CalcTextSize(label, nullptr, false, ComputeFieldTextLimit(labelW))};
+
+            ImGui::PopFont();
+            return size;
         }
     }
 
@@ -95,6 +121,24 @@ namespace pixelpack::gui
         ImGui::PopFont();
 
         return isOpen;
+    }
+
+    bool EndLinkedFields(const char *const id, const char *const firstLabel, const char *const secondLabel, bool &isLinked)
+    {
+        ImGui::EndGroup();
+
+        const auto rows {ImRect {ImGui::GetItemRectMin(), ImGui::GetItemRectMax()}};
+        const auto cursor {ImGui::GetCursorScreenPos()};
+        const auto labelW {ComputeFieldLabelWidth()};
+        const auto textW {std::max(MeasureFieldLabel(firstLabel, labelW).x, MeasureFieldLabel(secondLabel, labelW).x)};
+        const auto size {ImVec2 {std::min(kFieldLinkSize.x, labelW - textW), kFieldLinkSize.y}};
+        const auto center {ImVec2 {rows.Min.x + (textW + labelW) / 2.0F, rows.GetCenter().y}};
+
+        ImGui::SetCursorScreenPos(ImVec2 {center.x - size.x / 2.0F, center.y - size.y / 2.0F});
+
+        const auto isPressed {DrawGlyphToggle(id, size, isLinked, DrawLinkGlyph)};
+        ImGui::SetCursorScreenPos(cursor);
+        return isPressed;
     }
 
     void BeginTextureSampling(ImDrawList *const drawList)
@@ -219,20 +263,25 @@ namespace pixelpack::gui
     {
         const auto start {ImGui::GetCursorPosX()};
         const auto top {ImGui::GetCursorPosY()};
-        const auto labelW {std::floor(ImGui::GetContentRegionAvail().x * kFieldLabelRatio)};
+        const auto labelW {ComputeFieldLabelWidth()};
+        const auto labelH {MeasureFieldLabel(label, labelW).y};
 
-        ImGui::PushFont(GetFonts().strong, kTextSize);
+        PushFieldLabelFont();
 
-        const auto labelH {ImGui::CalcTextSize(label, nullptr, false, labelW - kFieldLabelGap).y};
         const auto rowH {std::max(labelH, ImGui::GetFrameHeight())};
 
         ImGui::SetCursorPosY(top + (rowH - labelH) / 2.0F);
-        ImGui::PushTextWrapPos(start + labelW - kFieldLabelGap);
+        ImGui::PushTextWrapPos(start + ComputeFieldTextLimit(labelW));
         ImGui::TextUnformatted(label);
         ImGui::PopTextWrapPos();
         ImGui::PopFont();
-        ImGui::SameLine(start + labelW);
-        ImGui::SetCursorPosY(top + (rowH - ImGui::GetFrameHeight()) / 2.0F);
+        ImGui::SameLine();
+        ImGui::SetCursorPos(ImVec2 {start + labelW, top + (rowH - ImGui::GetFrameHeight()) / 2.0F});
         ImGui::SetNextItemWidth(-FLT_MIN);
+    }
+
+    void BeginLinkedFields()
+    {
+        ImGui::BeginGroup();
     }
 }

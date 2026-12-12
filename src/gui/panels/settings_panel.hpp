@@ -2,6 +2,7 @@
 
 #include "core/texture/texture.hpp"
 #include "gui/app/document.hpp"
+#include "gui/app/preferences.hpp"
 #include <imgui_internal.h>
 #include <map>
 #include <string>
@@ -12,12 +13,12 @@ namespace pixelpack::gui
     {
     public:
 
-        void Draw(const ImRect &rect, Document &doc);
+        void Draw(const ImRect &rect, Document &doc, Preferences &preferences);
 
     private:
 
         void DrawTexture(Document &doc);
-        void DrawLayout(Document &doc);
+        void DrawLayout(Document &doc, Preferences &preferences);
         void DrawSprites(Document &doc);
 
         bool isAdjusted {false};

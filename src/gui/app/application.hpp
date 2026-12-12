@@ -2,6 +2,7 @@
 
 #include "gui/app/command.hpp"
 #include "gui/app/document.hpp"
+#include "gui/app/preferences.hpp"
 #include "gui/app/selection.hpp"
 #include "gui/app/sprite_images.hpp"
 #include "gui/app/view.hpp"
@@ -28,6 +29,7 @@ namespace pixelpack::gui
 
         [[nodiscard]] bool RequestQuit();
         [[nodiscard]] bool ShouldQuit() const noexcept;
+        [[nodiscard]] const Preferences &GetPreferences() const noexcept;
         [[nodiscard]] std::string GetWindowTitle() const;
         void Draw();
         void OnDrop(const std::vector<std::filesystem::path> &paths);
@@ -65,6 +67,7 @@ namespace pixelpack::gui
         bool shouldQuit {false};
         bool shouldResetLayout {false};
         Document doc {};
+        Preferences preferences {LoadPreferences()};
         Selection selection {};
         SpriteImages spriteImages {};
         FoldersPanel foldersPanel {};

@@ -6,6 +6,7 @@ namespace pixelpack::gui
 {
     struct Preferences
     {
+        bool isMaxSizeLinked {false};
         Theme theme {Theme::light};
     };
 

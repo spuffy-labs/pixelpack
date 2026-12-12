@@ -106,7 +106,7 @@ namespace
         auto &io {ImGui::GetIO()};
         io.IniFilename = nullptr;
 
-        pixelpack::gui::ApplyTheme(pixelpack::gui::LoadPreferences().theme);
+        pixelpack::gui::ApplyTheme(app.GetPreferences().theme);
         glfwSetWindowUserPointer(window, &app);
         glfwSetDropCallback(window, OnDrop);
         glfwSetWindowCloseCallback(window, OnClose);

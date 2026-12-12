@@ -10,6 +10,8 @@ namespace pixelpack::gui
     {
         constexpr auto kPanePadding {ImVec2 {14.0F, 12.0F}};
         constexpr std::array kMaxSizes {16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384};
+        constexpr auto kMaxWidthLabel {"Max width"};
+        constexpr auto kMaxHeightLabel {"Max height"};
 
         [[nodiscard]] std::size_t CountLimitedSettings(const ProjectSettings &settings)
         {
@@ -48,6 +50,36 @@ namespace pixelpack::gui
 
             ImGui::SetItemTooltip("%s", tooltip);
             return value != previous;
+        }
+
+        [[nodiscard]] bool DrawMaxSize(PackSettings &pack, Preferences &preferences)
+        {
+            BeginLinkedFields();
+            ImGui::BeginDisabled(pack.fixedW > 0);
+            const auto isWidthChanged {DrawSizeCombo(kMaxWidthLabel, "##maxW", pack.maxW, "Largest width the atlas can have")};
+            ImGui::EndDisabled();
+            ImGui::BeginDisabled(pack.fixedH > 0);
+            const auto isHeightChanged {DrawSizeCombo(kMaxHeightLabel, "##maxH", pack.maxH, "Largest height the atlas can have")};
+            ImGui::EndDisabled();
+
+            if (EndLinkedFields("##linkMaxSize", kMaxWidthLabel, kMaxHeightLabel, preferences.isMaxSizeLinked))
+            {
+                SavePreferences(preferences);
+            }
+
+            ImGui::SetItemTooltip("%s", preferences.isMaxSizeLinked ? "Unlink max width and height" : "Link max width and height: changing one also changes the other");
+
+            if (preferences.isMaxSizeLinked && isWidthChanged && pack.fixedH == 0)
+            {
+                pack.maxH = pack.maxW;
+            }
+
+            if (preferences.isMaxSizeLinked && isHeightChanged && pack.fixedW == 0)
+            {
+                pack.maxW = pack.maxH;
+            }
+
+            return isWidthChanged || isHeightChanged;
         }
 
         [[nodiscard]] bool DrawFixedField(const char *const label, const char *const id, int &value, std::string &text, const char *const tooltip)
@@ -165,7 +197,7 @@ namespace pixelpack::gui
         }
     }
 
-    void SettingsPanel::Draw(const ImRect &rect, Document &doc)
+    void SettingsPanel::Draw(const ImRect &rect, Document &doc, Preferences &preferences)
     {
         if (BeginPane("##settings", rect, kPanePadding))
         {
@@ -185,7 +217,7 @@ namespace pixelpack::gui
 
             if (BeginSection("Layout", true))
             {
-                DrawLayout(doc);
+                DrawLayout(doc, preferences);
             }
 
             EndSection();
@@ -244,7 +276,7 @@ namespace pixelpack::gui
         }
     }
 
-    void SettingsPanel::DrawLayout(Document &doc)
+    void SettingsPanel::DrawLayout(Document &doc, Preferences &preferences)
     {
         auto pack {doc.GetSettings().pack};
         auto scale {doc.GetSettings().scale};
@@ -276,12 +308,7 @@ namespace pixelpack::gui
         isPackChanged |= DrawOptionCombo("Heuristics", "##heuristic", kHeuristics, pack.heuristic, "How MaxRects chooses the free space for each sprite");
         ImGui::EndDisabled();
         isPackChanged |= DrawOptionCombo("Pack mode", "##packMode", kPackModes, pack.mode, "How hard PixelPack searches for the smallest atlas");
-        ImGui::BeginDisabled(pack.fixedW > 0);
-        isPackChanged |= DrawSizeCombo("Max width", "##maxW", pack.maxW, "Largest width the atlas can have");
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(pack.fixedH > 0);
-        isPackChanged |= DrawSizeCombo("Max height", "##maxH", pack.maxH, "Largest height the atlas can have");
-        ImGui::EndDisabled();
+        isPackChanged |= DrawMaxSize(pack, preferences);
         isPackChanged |= DrawFixedField("Fixed width", "##fixedW", pack.fixedW, fixedWText, "Exact width of the atlas. Leave empty to let PixelPack choose it.");
         isPackChanged |= DrawFixedField("Fixed height", "##fixedH", pack.fixedH, fixedHText, "Exact height of the atlas. Leave empty to let PixelPack choose it.");
 

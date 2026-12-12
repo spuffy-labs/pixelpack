@@ -8,6 +8,13 @@ namespace pixelpack::gui
         constexpr auto kGlyphHeight {13.0F};
         constexpr auto kGlyphGap {8.0F};
         constexpr auto kFileGlyphOffset {ImVec2 {2.0F, -1.0F}};
+        constexpr auto kLinkHalfWidth {3.5F};
+        constexpr auto kLinkHeight {9.0F};
+        constexpr auto kLinkRounding {3.0F};
+        constexpr auto kLinkJoinedGap {1.0F};
+        constexpr auto kLinkBrokenGap {3.5F};
+        constexpr auto kLinkPinHalf {3.0F};
+        constexpr auto kLinkThickness {1.6F};
     }
 
     void DrawFolderGlyph(ImDrawList *const drawList, const ImVec2 min, const ImU32 color)
@@ -34,6 +41,21 @@ namespace pixelpack::gui
         }
 
         drawList->AddTriangleFilled(ImVec2 {center.x - size * 0.55F, center.y - size}, ImVec2 {center.x + size * 0.65F, center.y}, ImVec2 {center.x - size * 0.55F, center.y + size}, color);
+    }
+
+    void DrawLinkGlyph(ImDrawList *const drawList, const ImVec2 center, const bool isLinked, const ImU32 color)
+    {
+        const auto gap {isLinked ? kLinkJoinedGap : kLinkBrokenGap};
+        const auto left {center.x - kLinkHalfWidth};
+        const auto right {center.x + kLinkHalfWidth};
+
+        drawList->AddRect(ImVec2 {left, center.y - gap - kLinkHeight}, ImVec2 {right, center.y - gap}, color, kLinkRounding, ImDrawFlags_None, kLinkThickness);
+        drawList->AddRect(ImVec2 {left, center.y + gap}, ImVec2 {right, center.y + gap + kLinkHeight}, color, kLinkRounding, ImDrawFlags_None, kLinkThickness);
+
+        if (isLinked)
+        {
+            drawList->AddLine(ImVec2 {center.x, center.y - kLinkPinHalf}, ImVec2 {center.x, center.y + kLinkPinHalf}, color, kLinkThickness);
+        }
     }
 
     void DrawTreeLabel(const char *const text, const bool isFolder, const ImU32 glyphColor)

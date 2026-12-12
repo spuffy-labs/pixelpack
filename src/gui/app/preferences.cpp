@@ -9,6 +9,8 @@ namespace pixelpack::gui
     namespace
     {
         constexpr auto kFileName {"preferences.toml"};
+        constexpr std::string_view kThemeKey {"theme"};
+        constexpr std::string_view kMaxSizeLinkKey {"link-max-size"};
 
         [[nodiscard]] std::filesystem::path FindPreferencesPath()
         {
@@ -60,7 +62,8 @@ namespace pixelpack::gui
             return preferences;
         }
 
-        preferences.theme = ParseTheme(parsed.table()["theme"].value_or(std::string_view {})).value_or(Theme::light);
+        preferences.isMaxSizeLinked = parsed.table()[kMaxSizeLinkKey].value_or(false);
+        preferences.theme = ParseTheme(parsed.table()[kThemeKey].value_or(std::string_view {})).value_or(Theme::light);
         return preferences;
     }
 
@@ -81,9 +84,13 @@ namespace pixelpack::gui
             return;
         }
 
-        const toml::table table {{"theme", GetThemeName(preferences.theme)}};
+        const toml::table table
+        {
+            {kThemeKey, GetThemeName(preferences.theme)},
+            {kMaxSizeLinkKey, preferences.isMaxSizeLinked}
+        };
+        
         std::ofstream file {path};
-
         file << table << '\n';
     }
 }

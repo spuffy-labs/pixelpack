@@ -7,10 +7,11 @@ namespace pixelpack::gui
 {
     namespace
     {
-        void ToggleTheme()
+        void ToggleTheme(Preferences &preferences)
         {
             SetTheme(GetCurrentTheme() == Theme::dark ? Theme::light : Theme::dark);
-            SavePreferences(Preferences {.theme = GetCurrentTheme()});
+            preferences.theme = GetCurrentTheme();
+            SavePreferences(preferences);
         }
 
         void CopyRepositoryLink(Document &doc)
@@ -46,7 +47,7 @@ namespace pixelpack::gui
         case Command::showSprites: view = View::sprites; return;
         case Command::showSlices: view = View::slices; return;
         case Command::removeFolder: return AskFolderRemoval();
-        case Command::toggleTheme: return ToggleTheme();
+        case Command::toggleTheme: return ToggleTheme(preferences);
         }
     }
 
