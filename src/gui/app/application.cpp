@@ -38,6 +38,11 @@ namespace pixelpack::gui
         return shouldQuit;
     }
 
+    const Preferences &Application::GetPreferences() const noexcept
+    {
+        return preferences;
+    }
+
     std::string Application::GetWindowTitle() const
     {
         return doc.GetName() + (doc.IsDirty() ? " * - PixelPack" : " - PixelPack");
@@ -120,7 +125,7 @@ namespace pixelpack::gui
         if (view == View::atlas)
         {
             Dispatch(atlasPanel.Draw(rects.atlas, doc, selection));
-            settingsPanel.Draw(rects.settings, doc);
+            settingsPanel.Draw(rects.settings, doc, preferences);
             return;
         }
 

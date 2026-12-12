@@ -34,10 +34,27 @@ namespace pixelpack::gui
             return ImGui::GetColorU32(PickStateColor(isHovered, isHeld, GetColors().ink, GetColors().overprint, GetColors().pink));
         }
 
+        [[nodiscard]] ImU32 ComputeToggleInkColor(const bool isHovered, const bool isOn)
+        {
+            return ImGui::GetColorU32(isOn ? GetColors().onPink : isHovered ? GetColors().overprint : GetColors().blue);
+        }
+
         void DrawPlus(ImDrawList *const drawList, const ImVec2 center, const float half, const ImU32 color)
         {
             drawList->AddLine(ImVec2 {center.x - half, center.y}, ImVec2 {center.x + half, center.y}, color, 2.0F);
             drawList->AddLine(ImVec2 {center.x, center.y - half}, ImVec2 {center.x, center.y + half}, color, 2.0F);
+        }
+
+        void DrawToggleFrame(ImDrawList *const drawList, const ImVec2 min, const ImVec2 max, const bool isOn, const bool isHovered)
+        {
+            if (isOn)
+            {
+                drawList->AddRectFilled(min, max, ImGui::GetColorU32(isHovered ? GetColors().overprint : GetColors().pink), 3.0F);
+                return;
+            }
+
+            drawList->AddRectFilled(min, max, ImGui::GetColorU32(isHovered ? GetColors().overprintTint : IM_COL32(0, 0, 0, 0)), 3.0F);
+            drawList->AddRect(min, max, ImGui::GetColorU32(isHovered ? GetColors().overprint : GetColors().blue), 3.0F, ImDrawFlags_None, 1.5F);
         }
     }
 
@@ -149,6 +166,24 @@ namespace pixelpack::gui
         return isPressed;
     }
 
+    bool DrawGlyphToggle(const char *const id, const ImVec2 size, bool &isOn, const GlyphDrawer DrawGlyph)
+    {
+        const auto isPressed {ImGui::InvisibleButton(id, size)};
+        const auto isHovered {ImGui::IsItemHovered()};
+        const auto min {ImGui::GetItemRectMin()};
+        const auto max {ImGui::GetItemRectMax()};
+        auto *const drawList {ImGui::GetWindowDrawList()};
+
+        if (isPressed)
+        {
+            isOn = !isOn;
+        }
+
+        DrawToggleFrame(drawList, min, max, isOn, isHovered);
+        DrawGlyph(drawList, ImVec2 {(min.x + max.x) / 2.0F, (min.y + max.y) / 2.0F}, isOn, ComputeToggleInkColor(isHovered, isOn));
+        return isPressed;
+    }
+
     bool DrawInkCheckbox(const char *const label, bool &isChecked)
     {
         const auto box {ImGui::GetFontSize() + kCheckboxExtraSize};
@@ -167,16 +202,12 @@ namespace pixelpack::gui
             isChecked = !isChecked;
         }
 
+        DrawToggleFrame(drawList, boxMin, boxMax, isChecked, isHovered);
+
         if (isChecked)
         {
-            drawList->AddRectFilled(boxMin, boxMax, ImGui::GetColorU32(isHovered ? GetColors().overprint : GetColors().pink), 3.0F);
             const ImVec2 points[] {{boxMin.x + box * 0.22F, boxMin.y + box * 0.52F}, {boxMin.x + box * 0.42F, boxMin.y + box * 0.72F}, {boxMin.x + box * 0.79F, boxMin.y + box * 0.29F}};
             drawList->AddPolyline(points, 3, ImGui::GetColorU32(GetColors().onPink), ImDrawFlags_None, 2.2F);
-        }
-        else
-        {
-            drawList->AddRectFilled(boxMin, boxMax, ImGui::GetColorU32(isHovered ? GetColors().overprintTint : IM_COL32(0, 0, 0, 0)), 3.0F);
-            drawList->AddRect(boxMin, boxMax, ImGui::GetColorU32(isHovered ? GetColors().overprint : GetColors().blue), 3.0F, ImDrawFlags_None, 1.5F);
         }
 
         drawList->AddText(ImVec2 {boxMax.x + spacing, min.y + (height - labelSize.y) / 2.0F}, ImGui::GetColorU32(ImGuiCol_Text), label, ImGui::FindRenderedTextEnd(label));

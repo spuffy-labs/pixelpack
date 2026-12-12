@@ -9,14 +9,18 @@
 
 namespace pixelpack::gui
 {
+    using GlyphDrawer = void (*)(ImDrawList *, ImVec2, bool, ImU32);
+
     [[nodiscard]] bool BeginInkCombo(const char *const id, const char *const preview);
     [[nodiscard]] bool DrawComboItem(const char *const label, const bool isSelected);
     [[nodiscard]] bool BeginSection(const char *const label, const bool isOpenByDefault);
+    [[nodiscard]] bool EndLinkedFields(const char *const id, const char *const firstLabel, const char *const secondLabel, bool &isLinked);
     [[nodiscard]] bool DrawAddFolderButton(const ImVec2 size);
     [[nodiscard]] bool DrawPinkButton(const char *const label, const char *const hint, const ImVec2 size);
     [[nodiscard]] bool DrawTextButton(const char *const label);
     [[nodiscard]] bool DrawCrossButton(const char *const id, const float size);
     [[nodiscard]] bool DrawStepButton(const char *const id, const bool isPlus, const ImVec2 size);
+    [[nodiscard]] bool DrawGlyphToggle(const char *const id, const ImVec2 size, bool &isOn, const GlyphDrawer DrawGlyph);
     [[nodiscard]] bool DrawInkCheckbox(const char *const label, bool &isChecked);
     [[nodiscard]] bool DrawIntStepper(const char *const id, int &value, std::string &text, const int min, const int max);
     [[nodiscard]] bool DrawOptionalIntInput(const char *const id, int &value, std::string &text, const int max, const char *const hint);
@@ -41,9 +45,11 @@ namespace pixelpack::gui
     void BeginMuted(const bool isMuted);
     void EndMuted();
     void BeginField(const char *const label);
+    void BeginLinkedFields();
     void DrawFolderGlyph(ImDrawList *const drawList, const ImVec2 min, const ImU32 color);
     void DrawFileGlyph(ImDrawList *const drawList, const ImVec2 min, const ImU32 color);
     void DrawChevron(ImDrawList *const drawList, const ImVec2 center, const float size, const bool isOpen, const ImU32 color);
+    void DrawLinkGlyph(ImDrawList *const drawList, const ImVec2 center, const bool isLinked, const ImU32 color);
     void DrawTreeLabel(const char *const text, const bool isFolder, const ImU32 glyphColor);
 
 }
