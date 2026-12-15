@@ -134,12 +134,14 @@ namespace pixelpack::gui
         const auto hovered {DrawSheets(built, flow, base, headerH)};
         auto command {Command::none};
 
-        if (hovered)
+        const auto isPlaceholder {hovered && built.sprites[hovered->idx].isPlaceholder};
+
+        if (hovered && !isPlaceholder)
         {
             hoveredPath = built.sprites[hovered->idx].path;
         }
 
-        if (hovered && !isPanMode && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        if (hovered && !isPlaceholder && !isPanMode && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             selection.SelectOnly(built.sprites[hovered->idx].path, Reveal::tree);
             command = Command::showSprites;
@@ -191,7 +193,7 @@ namespace pixelpack::gui
             }
 
             const auto mouse {ImGui::GetMousePos()};
-            const auto spriteIdx {FindSpriteAt(built, idx, ImVec2 {(mouse.x - origin.x) / zoom, (mouse.y - origin.y) / zoom})};
+            const auto spriteIdx {FindSpriteAt(built, idx, ImVec2 {(mouse.x - origin.x) / zoom, (mouse.y - origin.y) / zoom}, zoom)};
 
             hovered = spriteIdx ? std::optional {HoveredSprite {.idx = *spriteIdx, .origin = origin}} : std::nullopt;
         }

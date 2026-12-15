@@ -13,7 +13,6 @@ namespace pixelpack
 {
     namespace
     {
-        constexpr auto kPlaceholderBorder {1};
         constexpr auto kPlaceholderSide {1 + 2 * kPlaceholderBorder};
         constexpr std::array<std::uint8_t, kChannelCount> kPlaceholderColor {255, 0, 255, 255};
 

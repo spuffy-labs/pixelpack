@@ -21,7 +21,7 @@
 
 The **Atlas | Sprites | 9-Slice** switch in the top bar (Ctrl+1 / Ctrl+2 / Ctrl+3) changes the view. **Atlas** packs the sprites and previews the atlas.
 
-- Hover a sprite to see its name and size.
+- Hover a sprite to see its name and size. The magenta block of the [disabled sprites](#sprites-view) says how many sprites it stands for.
 - Zoom with Alt + mouse wheel. Drag with the middle button, or turn on the hand button above the atlas and drag with the left button.
 - Drag the lines between the panels to resize them.
 - Double-click a sprite in the atlas or in the tree to open it in the Sprites view.

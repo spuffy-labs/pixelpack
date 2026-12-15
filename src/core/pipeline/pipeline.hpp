@@ -21,6 +21,8 @@
 
 namespace pixelpack
 {
+    inline constexpr auto kPlaceholderBorder {1};
+
     using WriteProgress = std::function<void(const std::size_t done, const std::size_t total, const std::string &step)>;
 
     struct BuiltAtlas
