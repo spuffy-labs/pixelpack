@@ -1,6 +1,7 @@
 #include "gui/app/application.hpp"
 #include "gui/app/preferences.hpp"
 #include "core/utf8.hpp"
+#include <algorithm>
 #include <utility>
 
 namespace pixelpack::gui
@@ -12,6 +13,20 @@ namespace pixelpack::gui
             SetTheme(GetCurrentTheme() == Theme::dark ? Theme::light : Theme::dark);
             preferences.theme = GetCurrentTheme();
             SavePreferences(preferences);
+        }
+
+        void ToggleDisabled(Document &doc, const Selection &selection)
+        {
+            const auto paths {selection.GetPaths()};
+            const auto IsDisabled = [&doc](const auto &path)
+            {
+                return IsSpriteDisabled(doc.GetSettings().disabledSprites, path);
+            };
+
+            if (!paths.empty())
+            {
+                doc.SetSpriteDisabled(paths, !std::ranges::all_of(paths, IsDisabled));
+            }
         }
 
         void CopyRepositoryLink(Document &doc)
@@ -48,6 +63,7 @@ namespace pixelpack::gui
         case Command::showSlices: view = View::slices; return;
         case Command::removeFolder: return AskFolderRemoval();
         case Command::toggleTheme: return ToggleTheme(preferences);
+        case Command::toggleDisabled: return ToggleDisabled(doc, selection);
         }
     }
 

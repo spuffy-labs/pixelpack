@@ -12,7 +12,9 @@ namespace pixelpack::gui
 
         [[nodiscard]] bool IsOnSheet(const BuiltAtlas &built, const std::size_t idx, const std::size_t sheet) noexcept
         {
-            return built.layout.placements[idx].sheet == sheet && built.links[idx].master == idx;
+            return built.layout.placements[idx].sheet == sheet
+                && built.links[idx].master == idx
+                && !built.sprites[idx].isPlaceholder;
         }
 
         [[nodiscard]] std::string FormatSpriteTag(const Sprite &sprite)

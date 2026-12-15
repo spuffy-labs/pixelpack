@@ -281,7 +281,7 @@ namespace pixelpack::gui
             }
             else if (DrawHeader(doc, selection, images))
             {
-                view == View::slices ? DrawSliceSections(doc, selection.GetPaths(), images) : DrawScaleSection(doc, selection.GetPaths());
+                view == View::slices ? DrawSliceSections(doc, selection.GetPaths(), images) : DrawSpriteSections(doc, selection.GetPaths());
             }
         }
 
@@ -327,8 +327,15 @@ namespace pixelpack::gui
         return true;
     }
 
-    void SpriteSettingsPanel::DrawScaleSection(Document &doc, const std::span<const std::filesystem::path> paths)
+    void SpriteSettingsPanel::DrawSpriteSections(Document &doc, const std::span<const std::filesystem::path> paths)
     {
+        if (BeginSection("Packing", true))
+        {
+            DrawDisabled(doc, paths);
+        }
+
+        EndSection();
+
         if (BeginSection("Scale", true))
         {
             DrawScale(doc, paths);
@@ -352,6 +359,36 @@ namespace pixelpack::gui
         }
 
         EndSection();
+    }
+
+    void SpriteSettingsPanel::DrawDisabled(Document &doc, const std::span<const std::filesystem::path> paths)
+    {
+        const auto &settings {doc.GetSettings()};
+        const auto IsDisabled = [&settings](const auto &path)
+        {
+            return IsSpriteDisabled(settings.disabledSprites, path);
+        };
+
+        auto isOn {std::ranges::all_of(paths, IsDisabled)};
+        const auto isMixed {!isOn && std::ranges::any_of(paths, IsDisabled)};
+
+        if (DrawInkCheckbox("Disabled", isOn))
+        {
+            doc.SetSpriteDisabled(paths, isOn);
+            return;
+        }
+
+        ImGui::SetItemTooltip("Leaves the sprite out of the atlas without deleting the file (Ctrl+D). Disabled sprites in the global settings chooses a magenta placeholder or no frame at all");
+
+        if (isMixed)
+        {
+            return DrawNote("Some of the selected items are disabled.");
+        }
+
+        if (isOn)
+        {
+            DrawNote(settings.disabledMode == DisabledMode::placeholder ? "Not packed: the data keeps its frame and size, drawn from a magenta pixel." : "Not packed and left out of the data file.");
+        }
     }
 
     void SpriteSettingsPanel::DrawScale(Document &doc, const std::span<const std::filesystem::path> paths)

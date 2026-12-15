@@ -92,4 +92,29 @@ namespace pixelpack::gui
 
         MarkEdited(true);
     }
+
+    void Document::SetSpriteDisabled(const std::span<const std::filesystem::path> targets, const bool isDisabled)
+    {
+        auto &disabled {settings.disabledSprites};
+
+        for (const auto &target : targets)
+        {
+            const auto key {MakeSpriteKey(target)};
+
+            disabled.erase(key);
+
+            if (isDisabled != IsSpriteDisabled(disabled, key))
+            {
+                disabled.emplace(key, isDisabled);
+            }
+        }
+
+        MarkEdited(true);
+    }
+
+    void Document::SetDisabledMode(const DisabledMode mode)
+    {
+        settings.disabledMode = mode;
+        MarkEdited(true);
+    }
 }

@@ -77,6 +77,8 @@ namespace pixelpack::gui
         void SetDataFormat(const DataFormat format);
         void SetSpriteScale(const std::span<const std::filesystem::path> targets, const double scale);
         void SetSpriteSlice(const std::span<const std::filesystem::path> targets, const std::optional<NineSlice> &slice);
+        void SetSpriteDisabled(const std::span<const std::filesystem::path> targets, const bool isDisabled);
+        void SetDisabledMode(const DisabledMode mode);
         void Export();
         void Update();
 

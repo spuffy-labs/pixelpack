@@ -25,6 +25,13 @@ namespace pixelpack::gui
                 : isFolder ? GetColors().blue : GetColors().ink;
         }
 
+        [[nodiscard]] ImU32 ComputeLabelColor(const bool isSelected, const bool isDisabled) noexcept
+        {
+            return isSelected
+                ? GetColors().onPink
+                : isDisabled ? GetColors().mutedInk : GetColors().ink;
+        }
+
         void HandleEntryClick(const std::filesystem::path &path, const bool isFolder, const bool isOpen, TreeContext &context)
         {
             const auto isDoubleClicked {!isFolder && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)};
@@ -48,9 +55,12 @@ namespace pixelpack::gui
             }
         }
 
-        void DrawEntryLabel(const char *const label, const std::filesystem::path &path, const bool isFolder, const bool isSelected, const SpriteScales &scales)
+        void DrawEntryLabel(const char *const label, const std::filesystem::path &path, const bool isFolder, const bool isSelected, const TreeContext &context)
         {
-            ImGui::PushStyleColor(ImGuiCol_Text, isSelected ? GetColors().onPink : GetColors().ink);
+            const auto &scales {context.scales};
+            const auto isDisabled {IsSpriteDisabled(context.disabled, path)};
+
+            ImGui::PushStyleColor(ImGuiCol_Text, ComputeLabelColor(isSelected, isDisabled));
             DrawTreeLabel(label, isFolder, ImGui::GetColorU32(isSelected ? GetColors().onPink : GetColors().blue));
             ImGui::PopStyleColor();
 
@@ -83,7 +93,7 @@ namespace pixelpack::gui
 
             if (!isFolder)
             {
-                ImGui::SetItemTooltip(context.isSelectable ? "Double-click to open it on its own" : "Double-click to open it in the Sprites view");
+                ImGui::SetItemTooltip(IsSpriteDisabled(context.disabled, path) ? "Disabled: not packed (Ctrl+D to enable it)" : context.isSelectable ? "Double-click to open it on its own" : "Double-click to open it in the Sprites view");
             }
 
             if (isRevealed)
@@ -91,7 +101,7 @@ namespace pixelpack::gui
                 ImGui::SetScrollHereY(0.5F);
             }
 
-            DrawEntryLabel(label, path, isFolder, isSelected, context.scales);
+            DrawEntryLabel(label, path, isFolder, isSelected, context);
             context.rows.push_back(path);
             return isOpen;
         }

@@ -1,6 +1,7 @@
 #include "core/exporter/atlas_export.hpp"
 #include "core/pipeline/pipeline.hpp"
 #include "core/utf8.hpp"
+#include <algorithm>
 #include <fstream>
 #include <system_error>
 #include <utility>
@@ -19,6 +20,11 @@ namespace pixelpack
             }
 
             return count;
+        }
+
+        [[nodiscard]] std::size_t CountPlaceholders(const std::vector<Sprite> &sprites)
+        {
+            return static_cast<std::size_t>(std::ranges::count_if(sprites, &Sprite::isPlaceholder));
         }
 
         [[nodiscard]] std::filesystem::path MakeSheetPath(const std::filesystem::path &output, const std::string_view extension, const std::optional<std::size_t> sheet)
@@ -138,16 +144,11 @@ namespace pixelpack
             case DataFormat::spine:
                 report.dataPaths.push_back(path);
                 return WriteTextFile(path, ExportSpineAtlas(input));
-            case DataFormat::godot:
-                return WriteGodotFiles(input, path, report);
-            case DataFormat::json:
-                return WriteSheetFiles(built, settings, input, report);
-            case DataFormat::phaser:
-                return WriteSheetFiles(built, settings, input, report);
-            case DataFormat::sparrow:
-                return WriteSheetFiles(built, settings, input, report);
-            case DataFormat::cocos:
-                return WriteSheetFiles(built, settings, input, report);
+            case DataFormat::godot: return WriteGodotFiles(input, path, report);
+            case DataFormat::json: return WriteSheetFiles(built, settings, input, report);
+            case DataFormat::phaser: return WriteSheetFiles(built, settings, input, report);
+            case DataFormat::sparrow: return WriteSheetFiles(built, settings, input, report);
+            case DataFormat::cocos: return WriteSheetFiles(built, settings, input, report);
             }
 
             std::unreachable();
@@ -205,7 +206,14 @@ namespace pixelpack
         const auto imagePaths {MakeImagePaths(limited, built.images.size())};
         const auto total {imagePaths.size() + 1};
         std::vector<std::string> imageNames {};
-        PackReport report {.spriteCount = built.sprites.size(), .stackedCount = CountStacked(built.links), .sheets = built.layout.sheets};
+        
+        PackReport report
+        {
+            .spriteCount = built.sprites.size() - CountPlaceholders(built.sprites),
+            .stackedCount = CountStacked(built.links),
+            .disabledCount = built.disabledCount,
+            .sheets = built.layout.sheets
+        };
 
         for (std::size_t sheet {0}; sheet < imagePaths.size(); ++sheet)
         {

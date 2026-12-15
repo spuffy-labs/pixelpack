@@ -25,6 +25,7 @@ namespace pixelpack
 
     struct BuiltAtlas
     {
+        std::size_t disabledCount {0};
         PackResult layout {};
         std::vector<Image> images {};
         std::vector<Sprite> sprites {};
@@ -35,6 +36,7 @@ namespace pixelpack
     {
         std::size_t spriteCount {0};
         std::size_t stackedCount {0};
+        std::size_t disabledCount {0};
         std::vector<Size> sheets {};
         std::vector<std::filesystem::path> imagePaths {};
         std::vector<std::filesystem::path> dataPaths {};

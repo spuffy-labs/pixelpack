@@ -44,6 +44,10 @@ A sprite with a 9-slice has a `nineSlice` object, in atlas pixels (scaled with t
 
 The borders never stretch; the middle fills the rest as `fill` says. `size` is the size the sprite was drawn at, to draw it at its natural size. `padding` (only when set) is where the content, such as a label, goes. With a smaller `middle`, `frame` and `sourceSize` are smaller than `size` while the borders stay the same. Sliced sprites have no polygon mesh.
 
+### Disabled sprites
+
+With the `placeholder` disabled mode, a disabled sprite keeps its frame and has `"placeholder": true`. Its `frame` is the single magenta pixel in the middle of a 3×3 magenta block, `trimmed` is true, `spriteSourceSize` is 0, 0 and the size of the sprite, and `sourceSize` is the size of the sprite. A loader that draws the `frame` rectangle into the `spriteSourceSize` rectangle stretches the pixel into a magenta box of the sprite size; your own loader can also check `placeholder` and stretch it. The other formats describe the same pixel as a sprite trimmed to 1×1 inside its original size, so the game finds the frame and its size, and draws a single magenta pixel unless it stretches the region itself.
+
 ### Polygon meshes
 
 With the Polygon outline trim mode, or the `polygon` placing method (which always uses it), every frame also has `vertices` (the outline, in the coordinates of `sourceSize`), `verticesUV` (the same points in atlas pixels) and `triangles` (indices of the vertices). For a stacked sprite the `vertices` are already flipped and rotated.

@@ -177,6 +177,7 @@ namespace pixelpack
             MakeName<ParseTrimMode, GetTrimModeName, &ProjectSettings::trim, &TrimSettings::mode>("trim-mode", "Trim mode: none, trim, trim-keep-position, trim-flush-position or polygon"),
             MakeInteger<&ProjectSettings::trim, &TrimSettings::margin>("trim-margin", "Transparent pixels kept around a trimmed sprite (default 1)", kMinTrimMargin, kMaxTrimMargin),
             MakeInteger<&ProjectSettings::trim, &TrimSettings::threshold>("transparency-threshold", "Pixels with an alpha below this value count as transparent when trimming (1-255)", kMinThreshold, kMaxThreshold),
+            MakeName<ParseDisabledMode, GetDisabledModeName, &ProjectSettings::disabledMode>("disabled-mode", "Disabled sprites: placeholder (kept in the data with their size, drawn from a magenta pixel) or remove"),
             MakeInteger<&ProjectSettings::extrude>("extrude", "Pixels the edge of each sprite is repeated outwards", 0, kMaxExtrude),
             MakeInteger<&ProjectSettings::pack, &PackSettings::borderPadding>("border-padding", "Pixels between the sprites and the edge of the atlas", 0)
         };

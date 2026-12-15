@@ -1,13 +1,22 @@
 #include "core/pipeline/pipeline.hpp"
+#include "core/image/scale.hpp"
 #include "core/packing/atlas.hpp"
 #include "core/packing/shape.hpp"
 #include "core/pipeline/image_files.hpp"
 #include "core/utf8.hpp"
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace pixelpack
 {
     namespace
     {
+        constexpr auto kPlaceholderBorder {1};
+        constexpr auto kPlaceholderSide {1 + 2 * kPlaceholderBorder};
+        constexpr std::array<std::uint8_t, kChannelCount> kPlaceholderColor {255, 0, 255, 255};
+
         struct PackInput
         {
             std::vector<std::size_t> packedIdx {};
@@ -15,6 +24,30 @@ namespace pixelpack
             std::vector<bool> upright {};
             std::vector<std::vector<Point>> hulls {};
         };
+
+        struct LoadedSprites
+        {
+            std::size_t disabledCount {0};
+            std::vector<Sprite> sprites {};
+            std::vector<Sprite> placeholders {};
+        };
+
+        [[nodiscard]] Image MakePlaceholderImage(const int side)
+        {
+            Image image {.w = side, .h = side};
+
+            for (int pixel {0}; pixel < side * side; ++pixel)
+            {
+                image.pixels.insert(image.pixels.end(), kPlaceholderColor.begin(), kPlaceholderColor.end());
+            }
+
+            return image;
+        }
+
+        [[nodiscard]] std::vector<Point> MakeSquareHull(const int side)
+        {
+            return {{.x = 0, .y = 0}, {.x = side, .y = 0}, {.x = side, .y = side}, {.x = 0, .y = side}};
+        }
 
         [[nodiscard]] PackResult MakeLayout(const PackResult &packed, const std::vector<std::size_t> &packedIdx, const std::vector<SpriteLink> &links, const int extrude)
         {
@@ -150,6 +183,42 @@ namespace pixelpack
             return input;
         }
 
+        void AddPlaceholderItem(PackInput &input, const ProjectSettings &settings)
+        {
+            input.sizes.push_back({.w = kPlaceholderSide + 2 * settings.extrude, .h = kPlaceholderSide + 2 * settings.extrude});
+            input.upright.push_back(true);
+
+            if (settings.pack.method == PlacingMethod::polygon)
+            {
+                input.hulls.push_back(MakeSquareHull(kPlaceholderSide + 2 * settings.extrude));
+            }
+        }
+
+        void PaintPlaceholder(const Rect &block, Image &atlas)
+        {
+            for (int y {block.y}; y < block.y + block.h; ++y)
+            {
+                for (int x {block.x}; x < block.x + block.w; ++x)
+                {
+                    std::ranges::copy(kPlaceholderColor, atlas.pixels.begin() + static_cast<std::ptrdiff_t>(ComputePixelOffset(atlas.w, x, y)));
+                }
+            }
+        }
+
+        void AddPlaceholders(std::vector<Sprite> &placeholders, const Placement &block, BuiltAtlas &built)
+        {
+            const Placement pixel {.sheet = block.sheet, .rect = {.x = block.rect.x + (block.rect.w - 1) / 2, .y = block.rect.y + (block.rect.h - 1) / 2, .w = 1, .h = 1}};
+
+            PaintPlaceholder(block.rect, built.images[block.sheet]);
+
+            for (auto &placeholder : placeholders)
+            {
+                built.links.push_back({.master = built.sprites.size()});
+                built.layout.placements.push_back(pixel);
+                built.sprites.push_back(std::move(placeholder));
+            }
+        }
+
         void ApplyNineSlice(Sprite &sprite, const Image &scaled, const NineSlice &slice)
         {
             const auto scaledSlice {ScaleNineSlice(slice, sprite.fileW, sprite.fileH, scaled.w, scaled.h)};
@@ -206,9 +275,24 @@ namespace pixelpack
             return sprite;
         }
 
-        [[nodiscard]] std::expected<std::vector<Sprite>, std::string> LoadSprites(const std::vector<ImageFile> &files, const ProjectSettings &settings, ImageCache &cache, const std::stop_token stop)
+        [[nodiscard]] std::expected<Sprite, std::string> LoadPlaceholder(const ImageFile &file, const ProjectSettings &settings, ImageCache &cache)
         {
-            std::vector<Sprite> sprites {};
+            const auto image {cache.Read(file)};
+
+            if (!image)
+            {
+                return std::unexpected(image.error());
+            }
+
+            const auto rule {FindSpriteRule(settings.spriteScales, file.path)};
+            const auto spriteScale {rule == settings.spriteScales.end() ? 1.0 : rule->second};
+
+            return Sprite {.fileW = image->w, .fileH = image->h, .sourceW = ComputeScaledLength(image->w, settings.scale, spriteScale), .sourceH = ComputeScaledLength(image->h, settings.scale, spriteScale), .scale = spriteScale, .isPlaceholder = true, .name = file.name, .image = MakePlaceholderImage(1), .path = file.path};
+        }
+
+        [[nodiscard]] std::expected<LoadedSprites, std::string> LoadSprites(const std::vector<ImageFile> &files, const ProjectSettings &settings, ImageCache &cache, const std::stop_token stop)
+        {
+            LoadedSprites loaded {};
 
             for (const auto &file : files)
             {
@@ -217,18 +301,32 @@ namespace pixelpack
                     return std::unexpected(std::string {kCancelled});
                 }
 
-                auto sprite {LoadSprite(file, settings, cache)};
+                const auto isDisabled {IsSpriteDisabled(settings.disabledSprites, file.path)};
+                loaded.disabledCount += isDisabled ? 1 : 0;
+
+                if (isDisabled && settings.disabledMode == DisabledMode::remove)
+                {
+                    continue;
+                }
+
+                auto sprite {isDisabled ? LoadPlaceholder(file, settings, cache) : LoadSprite(file, settings, cache)};
 
                 if (!sprite)
                 {
                     return std::unexpected(sprite.error());
                 }
 
-                sprites.push_back(std::move(*sprite));
+                (isDisabled ? loaded.placeholders : loaded.sprites).push_back(std::move(*sprite));
             }
 
             cache.Prune();
-            return sprites;
+
+            if (loaded.sprites.empty() && loaded.placeholders.empty())
+            {
+                return std::unexpected("every sprite is disabled");
+            }
+
+            return loaded;
         }
     }
 
@@ -268,15 +366,22 @@ namespace pixelpack
             return std::unexpected("no images found in the smart folders");
         }
 
-        auto sprites {LoadSprites(*files, limited, cache, stop)};
+        auto loaded {LoadSprites(*files, limited, cache, stop)};
 
-        if (!sprites)
+        if (!loaded)
         {
-            return std::unexpected(sprites.error());
+            return std::unexpected(loaded.error());
         }
 
-        const auto links {FindStacks(*sprites, limited.stack)};
-        const auto input {PreparePackInput(*sprites, links, limited)};
+        auto &sprites {loaded->sprites};
+        auto links {FindStacks(sprites, limited.stack)};
+        auto input {PreparePackInput(sprites, links, limited)};
+
+        if (!loaded->placeholders.empty())
+        {
+            AddPlaceholderItem(input, limited);
+        }
+
         const auto packed {Pack(input.sizes, limited.pack, input.hulls, input.upright, stop)};
 
         if (!packed)
@@ -285,19 +390,26 @@ namespace pixelpack
         }
 
         auto layout {MakeLayout(*packed, input.packedIdx, links, limited.extrude)};
-        auto images {ComposeAtlas(*sprites, links, layout, {.extrude = limited.extrude, .rotationTurns = GetFormatSupport(limited.dataFormat).rotationTurns, .isMasked = limited.pack.method == PlacingMethod::polygon})};
+        auto images {ComposeAtlas(sprites, links, layout, {.extrude = limited.extrude, .rotationTurns = GetFormatSupport(limited.dataFormat).rotationTurns, .isMasked = limited.pack.method == PlacingMethod::polygon})};
 
         if (!images)
         {
             return std::unexpected(images.error());
         }
 
-        for (auto &image : *images)
+        BuiltAtlas built {.disabledCount = loaded->disabledCount, .layout = std::move(layout), .images = std::move(*images), .sprites = std::move(sprites), .links = std::move(links)};
+
+        if (!loaded->placeholders.empty())
+        {
+            AddPlaceholders(loaded->placeholders, packed->placements.back(), built);
+        }
+
+        for (auto &image : built.images)
         {
             ConvertPixels(image, limited.texture.pixel);
         }
 
-        return BuiltAtlas {.layout = std::move(layout), .images = std::move(*images), .sprites = std::move(*sprites), .links = links};
+        return built;
     }
 
     std::expected<PackReport, std::string> RunPack(const ProjectSettings &settings)

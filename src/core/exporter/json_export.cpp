@@ -116,12 +116,13 @@ namespace pixelpack
             const auto &rect {placement.rect};
             const auto geometry {ComputeFrameGeometry(sprite, input.trim)};
             const auto &offset {geometry.offset};
+            const auto drawn {sprite.isPlaceholder ? geometry.source : Size {.w = sprite.image.w, .h = sprite.image.h}};
 
             Json body {};
             body["frame"] = {{"x", rect.x}, {"y", rect.y}, {"w", rect.w}, {"h", rect.h}};
             body["rotated"] = placement.isRotated;
             body["trimmed"] = geometry.isTrimmed;
-            body["spriteSourceSize"] = {{"x", offset.x}, {"y", offset.y}, {"w", sprite.image.w}, {"h", sprite.image.h}};
+            body["spriteSourceSize"] = {{"x", offset.x}, {"y", offset.y}, {"w", drawn.w}, {"h", drawn.h}};
             body["sourceSize"] = MakeSize(geometry.source.w, geometry.source.h);
 
             if (input.isStrict)
@@ -133,6 +134,11 @@ namespace pixelpack
             if (sprite.scale != 1.0)
             {
                 body["scale"] = sprite.scale;
+            }
+
+            if (sprite.isPlaceholder)
+            {
+                body["placeholder"] = true;
             }
 
             if (sprite.slice)

@@ -98,6 +98,24 @@ namespace pixelpack
             table.insert_or_assign("sprite-slices", std::move(slices));
         }
 
+        void AddDisabledSprites(toml::table &table, const DisabledSprites &disabledSprites, const std::filesystem::path &baseDir)
+        {
+            if (disabledSprites.empty())
+            {
+                return;
+            }
+
+            const auto absoluteDir {MakeSpriteKey(baseDir)};
+            toml::table disabled {};
+
+            for (const auto &[target, isDisabled] : disabledSprites)
+            {
+                disabled.insert_or_assign(MakeProjectPath(MakeSpriteKey(target), absoluteDir), isDisabled);
+            }
+
+            table.insert_or_assign("disabled-sprites", std::move(disabled));
+        }
+
         [[nodiscard]] toml::table MakeProjectTable(const ProjectSettings &settings, const std::filesystem::path &projectPath)
         {
             const auto baseDir {projectPath.parent_path()};
@@ -119,8 +137,15 @@ namespace pixelpack
 
             AddSpriteScales(table, settings.spriteScales, baseDir);
             AddSpriteSlices(table, settings.spriteSlices, baseDir);
+            AddDisabledSprites(table, settings.disabledSprites, baseDir);
             return table;
         }
+    }
+
+    bool IsSpriteDisabled(const DisabledSprites &disabled, const std::filesystem::path &path)
+    {
+        const auto rule {FindSpriteRule(disabled, path)};
+        return rule != disabled.end() && rule->second;
     }
 
     Size ComputePackedSize(const ProjectSettings &settings, const std::filesystem::path &path, const int w, const int h)
@@ -166,6 +191,11 @@ namespace pixelpack
         return limited;
     }
 
+    std::string_view GetDisabledModeName(const DisabledMode mode) noexcept
+    {
+        return FindOption(kDisabledModes, mode).name;
+    }
+
     std::filesystem::path MakeSpriteKey(const std::filesystem::path &path)
     {
         const auto result {std::filesystem::absolute(path).lexically_normal()};
@@ -193,6 +223,11 @@ namespace pixelpack
     {
         const auto rule {FindSpriteRule(slices, path)};
         return rule == slices.end() ? std::nullopt : rule->second;
+    }
+
+    std::expected<DisabledMode, std::string> ParseDisabledMode(const std::string_view name)
+    {
+        return ParseOption(kDisabledModes, name, "disabled mode");
     }
 
     std::expected<void, std::string> ValidateSpriteScale(const double scale)

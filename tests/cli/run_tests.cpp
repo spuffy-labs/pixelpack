@@ -83,6 +83,23 @@ TEST_CASE("Pack writes the atlas and the data file")
     CHECK(std::filesystem::exists(dir.GetPath() / "out" / "atlas.json"));
 }
 
+TEST_CASE("Pack disables sprites and reports them")
+{
+    const TempDir dir {"pixelpack-cli-disable"};
+    const auto input {dir.GetPath() / "in"};
+    WriteSampleSprites(input);
+
+    const auto placeholder {RunCli(MakePackArguments(input, dir.GetPath() / "out" / "atlas", {"--disable", (input / "sub").string()}))};
+    CHECK(placeholder.code == 0);
+    CHECK(placeholder.out.contains("Packed 1 sprites (0 stacked, 1 disabled) into 1 atlas(es)"));
+    CHECK(ReadText(dir.GetPath() / "out" / "atlas.json").contains("\"placeholder\": true"));
+
+    const auto removed {RunCli(MakePackArguments(input, dir.GetPath() / "out" / "atlas", {"--disable", (input / "sub").string(), "--disabled-mode", "remove"}))};
+    CHECK(removed.code == 0);
+    CHECK(removed.out.contains("Packed 1 sprites (0 stacked, 1 disabled) into 1 atlas(es)"));
+    CHECK_FALSE(ReadText(dir.GetPath() / "out" / "atlas.json").contains("b.PNG"));
+}
+
 TEST_CASE("Pack without a smart folder fails")
 {
     const TempDir dir {"pixelpack-cli-no-input"};
