@@ -65,12 +65,12 @@ namespace pixelpack::gui
             return isOpen;
         }
 
-        [[nodiscard]] bool DrawFolderTitle(const FolderView &folder, const bool isSelected, const ImRect &item, const float rowLeft, const float rowRight, const TreeContext &context)
+        [[nodiscard]] bool DrawFolderTitle(const FolderView &folder, const std::size_t spriteCount, const bool isOpen, const bool isSelected, const ImRect &item, const float rowLeft, const float rowRight, const TreeContext &context)
         {
             auto *const drawList {ImGui::GetWindowDrawList()};
             const auto name {ConvertToUtf8(folder.path.filename().empty() ? folder.path : folder.path.filename())};
-            const auto count {folder.isScanning ? std::string {"\u2026"} : std::to_string(folder.fileCount)};
-            const auto ink {isSelected ? GetColors().onPink : IsSpriteDisabled(context.disabled, folder.path) ? GetColors().mutedInk : GetColors().ink};
+            const auto count {folder.isScanning ? std::string {"\u2026"} : std::to_string(spriteCount)};
+            const auto ink {isSelected ? GetColors().onPink : IsSpriteDisabled(context.settings.disabledSprites, folder.path) ? GetColors().mutedInk : GetColors().ink};
             const auto isRowHovered {ImGui::IsMouseHoveringRect(ImVec2 {rowLeft, item.Min.y}, ImVec2 {rowRight, item.Max.y})};
             const auto x {item.Min.x + ImGui::GetTreeNodeToLabelSpacing()};
             const auto midY {(item.Min.y + item.Max.y) / 2.0F};
@@ -94,7 +94,7 @@ namespace pixelpack::gui
                 drawList->AddText(ImVec2 {item.Max.x - countW - kCountInset, midY - ImGui::GetFontSize() / 2.0F}, ImGui::GetColorU32(ink), count.c_str());
             }
 
-            DrawScaleBadge(context.scales, folder.path, true, isSelected, item.Min, item.Max, std::max(countW, ImGui::GetFrameHeight()) + kCountBadgeGap, x + kTreeLabelIndent + ImGui::CalcTextSize(name.c_str()).x + kBadgeGap);
+            DrawRuleBadges(context, folder.path, true, isOpen, isSelected, item.Min, item.Max, std::max(countW, ImGui::GetFrameHeight()) + kCountBadgeGap, x + kTreeLabelIndent + ImGui::CalcTextSize(name.c_str()).x + kBadgeGap);
             return isRemoved;
         }
 
@@ -124,19 +124,19 @@ namespace pixelpack::gui
                 return;
             }
 
-            context.filter.empty()
+            !context.filter.IsActive()
                 ? DrawSpriteTree(folder.tree, folder.path, context)
                 : DrawMatches(folder.tree, folder.path, {}, context);
         }
 
-        [[nodiscard]] FolderRow DrawFolderRow(const FolderView &folder, const std::filesystem::path &projectDir, const std::size_t idx, TreeContext &context)
+        [[nodiscard]] FolderRow DrawFolderRow(const FolderView &folder, const std::filesystem::path &projectDir, const std::size_t idx, const std::size_t spriteCount, TreeContext &context)
         {
             const auto rowTop {ImGui::GetCursorScreenPos()};
             const auto width {ImGui::GetContentRegionAvail().x};
             const auto isSelected {context.isSelectable && context.selection.Contains(folder.path)};
             FolderRow row {};
 
-            if (IsRevealInside(context, folder.path) || (!context.filter.empty() && HasMatch(folder.tree, {}, context.filter)))
+            if (IsRevealInside(context, folder.path) || context.filter.IsActive())
             {
                 ImGui::SetNextItemOpen(true);
             }
@@ -147,7 +147,7 @@ namespace pixelpack::gui
 
             const ImRect item {ImGui::GetItemRectMin(), ImGui::GetItemRectMax()};
             const auto labelX {item.Min.x + ImGui::GetTreeNodeToLabelSpacing() + kTreeLabelIndent};
-            row.isRemoved = DrawFolderTitle(folder, isSelected, item, rowTop.x, rowTop.x + width, context);
+            row.isRemoved = DrawFolderTitle(folder, spriteCount, row.isOpen, isSelected, item, rowTop.x, rowTop.x + width, context);
             ImGui::PopFont();
             row.headerBottom = DrawFolderPath(ConvertToUtf8(MakeDisplayPath(folder.path, projectDir)), ImVec2 {labelX, item.Max.y - 2.0F}, rowTop.x + width, isSelected);
 
@@ -176,17 +176,25 @@ namespace pixelpack::gui
 
         for (std::size_t idx {0}; idx < folders.size(); ++idx)
         {
+            const auto &folder {folders[idx]};
+            const auto spriteCount {context.filter.IsActive() ? CountMatches(context.filter, folder.tree, folder.path, {}) : folder.fileCount};
+
+            if (context.filter.IsActive() && !spriteCount)
+            {
+                continue;
+            }
+
             auto *const drawList {ImGui::GetWindowDrawList()};
             const auto top {ImGui::GetCursorScreenPos()};
             const auto width {ImGui::GetContentRegionAvail().x};
             drawList->ChannelsSplit(2);
             drawList->ChannelsSetCurrent(1);
 
-            const auto row {DrawFolderRow(folders[idx], projectDir, idx, context)};
+            const auto row {DrawFolderRow(folder, projectDir, idx, spriteCount, context)};
             const auto bottom {ImGui::GetCursorScreenPos().y};
             drawList->ChannelsSetCurrent(0);
 
-            if (context.isSelectable && context.selection.Contains(folders[idx].path))
+            if (context.isSelectable && context.selection.Contains(folder.path))
             {
                 drawList->AddRectFilled(ImVec2 {top.x - kRowBleedLeft, top.y}, ImVec2 {top.x + width + kRowBleedRight, row.headerBottom}, ImGui::GetColorU32(GetColors().pink));
             }

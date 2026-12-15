@@ -2,27 +2,80 @@
 #include "core/utf8.hpp"
 #include <algorithm>
 #include <cctype>
+#include <utility>
 
 namespace pixelpack::gui
 {
-    bool IsMatch(const std::string &relative, const std::string &filter)
+    namespace
     {
-        return ConvertToLowercase(relative).contains(filter);
+        [[nodiscard]] bool IsScaled(const SpriteScales &scales, const std::filesystem::path &path)
+        {
+            const auto rule {FindSpriteRule(scales, path)};
+            return rule != scales.end() && rule->second != 1.0;
+        }
+
+        void AddCounts(RuleCounts &total, const RuleCounts &added) noexcept
+        {
+            total.disabled += added.disabled;
+            total.scaled += added.scaled;
+            total.sliced += added.sliced;
+        }
     }
 
-    bool HasMatch(const FileTree &tree, const std::string &prefix, const std::string &filter)
+    std::size_t CountMatches(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix)
     {
-        const auto IsFileMatch = [&prefix, &filter](const auto &file)
+        const auto IsFileMatch = [&filter, &dir, &prefix](const auto &file)
         {
-            return IsMatch(prefix + file, filter);
+            return IsMatch(filter, dir / ConvertFromUtf8(file), prefix + file);
         };
 
-        const auto HasFolderMatch = [&prefix, &filter](const auto &folder)
-        {
-            return HasMatch(folder, prefix + folder.name + '/', filter);
-        };
+        auto count {static_cast<std::size_t>(std::ranges::count_if(tree.files, IsFileMatch))};
 
-        return std::ranges::any_of(tree.files, IsFileMatch) || std::ranges::any_of(tree.folders, HasFolderMatch);
+        for (const auto &folder : tree.folders)
+        {
+            count += CountMatches(filter, folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/');
+        }
+
+        return count;
+    }
+
+    bool HasProperty(const ProjectSettings &settings, const std::filesystem::path &path, const SpriteProperty property)
+    {
+        switch (property)
+        {
+        case SpriteProperty::all: return true;
+        case SpriteProperty::disabled: return IsSpriteDisabled(settings.disabledSprites, path);
+        case SpriteProperty::scaled: return IsScaled(settings.spriteScales, path);
+        case SpriteProperty::nineSlice: return FindNineSlice(settings.spriteSlices, path).has_value();
+        }
+
+        std::unreachable();
+    }
+
+    bool IsMatch(const SpriteFilter &filter, const std::filesystem::path &path, const std::string &relative)
+    {
+        return ConvertToLowercase(relative).contains(filter.text)
+            && HasProperty(filter.settings, path, filter.property);
+    }
+
+    RuleCounts CountRules(const ProjectSettings &settings, const FileTree &tree, const std::filesystem::path &dir, std::map<std::filesystem::path, RuleCounts> &counts)
+    {
+        RuleCounts total {};
+
+        for (const auto &folder : tree.folders)
+        {
+            AddCounts(total, CountRules(settings, folder, dir / ConvertFromUtf8(folder.name), counts));
+        }
+
+        for (const auto &file : tree.files)
+        {
+            const auto path {dir / ConvertFromUtf8(file)};
+
+            AddCounts(total, {.disabled = HasProperty(settings, path, SpriteProperty::disabled) ? 1U : 0U, .scaled = HasProperty(settings, path, SpriteProperty::scaled) ? 1U : 0U, .sliced = HasProperty(settings, path, SpriteProperty::nineSlice) ? 1U : 0U});
+        }
+
+        counts.insert_or_assign(dir, total);
+        return total;
     }
 
     std::string ConvertToLowercase(const std::string_view text)
@@ -38,16 +91,16 @@ namespace pixelpack::gui
         return result;
     }
 
-    void CollectMatches(const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix, const std::string &filter, std::vector<std::filesystem::path> &matches)
+    void CollectMatches(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix, std::vector<std::filesystem::path> &matches)
     {
         for (const auto &folder : tree.folders)
         {
-            CollectMatches(folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/', filter, matches);
+            CollectMatches(filter, folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/', matches);
         }
 
         for (const auto &file : tree.files)
         {
-            if (IsMatch(prefix + file, filter))
+            if (IsMatch(filter, dir / ConvertFromUtf8(file), prefix + file))
             {
                 matches.push_back(dir / ConvertFromUtf8(file));
             }
