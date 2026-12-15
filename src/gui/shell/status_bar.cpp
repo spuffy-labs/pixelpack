@@ -50,7 +50,8 @@ namespace pixelpack::gui
                 bytes += std::int64_t {sheet.w} * sheet.h * GetBytesPerPixel(doc.GetSettings().texture.pixel);
             }
 
-            return std::format("{}  \u00b7  {} sprites  \u00b7  {:.2f} MB  \u00b7  {:.1f}% used", size, built->sprites.size(), static_cast<double>(bytes) / kBytesPerMegabyte, ComputeOccupancy(*built));
+            const auto disabled {built->disabledCount > 0 ? std::format("  \u00b7  {} disabled", built->disabledCount) : std::string {}};
+            return std::format("{}  \u00b7  {} sprites{}  \u00b7  {:.2f} MB  \u00b7  {:.1f}% used", size, CountEnabledSprites(*built), disabled, static_cast<double>(bytes) / kBytesPerMegabyte, ComputeOccupancy(*built));
         }
 
         void DrawStatusText(const Status &status, const float height)

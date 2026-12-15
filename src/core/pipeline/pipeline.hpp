@@ -44,6 +44,7 @@ namespace pixelpack
         std::vector<std::filesystem::path> dataPaths {};
     };
 
+    [[nodiscard]] std::size_t CountEnabledSprites(const BuiltAtlas &built);
     [[nodiscard]] std::filesystem::path MakeImagePath(const std::filesystem::path &output, const TextureFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::filesystem::path MakeDataPath(const std::filesystem::path &output, const DataFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::expected<BuiltAtlas, std::string> BuildAtlas(const ProjectSettings &settings, const std::stop_token stop = {});

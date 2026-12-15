@@ -22,11 +22,6 @@ namespace pixelpack
             return count;
         }
 
-        [[nodiscard]] std::size_t CountPlaceholders(const std::vector<Sprite> &sprites)
-        {
-            return static_cast<std::size_t>(std::ranges::count_if(sprites, &Sprite::isPlaceholder));
-        }
-
         [[nodiscard]] std::filesystem::path MakeSheetPath(const std::filesystem::path &output, const std::string_view extension, const std::optional<std::size_t> sheet)
         {
             const auto suffix {sheet ? std::format("-{}", *sheet) : std::string {}};
@@ -175,6 +170,11 @@ namespace pixelpack
         }
     }
 
+    std::size_t CountEnabledSprites(const BuiltAtlas &built)
+    {
+        return built.sprites.size() - static_cast<std::size_t>(std::ranges::count_if(built.sprites, &Sprite::isPlaceholder));
+    }
+
     std::filesystem::path MakeImagePath(const std::filesystem::path &output, const TextureFormat format, const std::optional<std::size_t> sheet)
     {
         return MakeSheetPath(output, GetExtension(format), sheet);
@@ -209,7 +209,7 @@ namespace pixelpack
         
         PackReport report
         {
-            .spriteCount = built.sprites.size() - CountPlaceholders(built.sprites),
+            .spriteCount = CountEnabledSprites(built),
             .stackedCount = CountStacked(built.links),
             .disabledCount = built.disabledCount,
             .sheets = built.layout.sheets
