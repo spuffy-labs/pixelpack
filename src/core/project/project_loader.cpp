@@ -443,7 +443,7 @@ namespace pixelpack
         }
 
         AddSmartFolders(paths, baseDir, settings.smartFolders);
-        settings.output = (baseDir / (paths.output.empty() ? path.stem() : ConvertFromUtf8(paths.output))).lexically_normal();
+        settings.output = (paths.output.empty() ? MakeDefaultOutput(path) : baseDir / ConvertFromUtf8(paths.output)).lexically_normal();
         return settings;
     }
 }

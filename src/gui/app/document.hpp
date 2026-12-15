@@ -25,13 +25,11 @@
 #include <span>
 #include <stop_token>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace pixelpack::gui
 {
     inline constexpr auto kMaxPadding {512};
-    inline constexpr std::string_view kOutputName {"atlas"};
 
     struct Status
     {

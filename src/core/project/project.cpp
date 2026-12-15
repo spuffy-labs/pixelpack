@@ -10,6 +10,11 @@ namespace pixelpack
 {
     namespace
     {
+        [[nodiscard]] bool IsDefaultOutput(const std::filesystem::path &output, const std::filesystem::path &projectPath)
+        {
+            return std::filesystem::absolute(output).lexically_normal() == std::filesystem::absolute(MakeDefaultOutput(projectPath)).lexically_normal();
+        }
+
         [[nodiscard]] toml::array MakeInsetsArray(const Insets &insets)
         {
             return toml::array {insets.left, insets.top, insets.right, insets.bottom};
@@ -93,8 +98,9 @@ namespace pixelpack
             table.insert_or_assign("sprite-slices", std::move(slices));
         }
 
-        [[nodiscard]] toml::table MakeProjectTable(const ProjectSettings &settings, const std::filesystem::path &baseDir)
+        [[nodiscard]] toml::table MakeProjectTable(const ProjectSettings &settings, const std::filesystem::path &projectPath)
         {
+            const auto baseDir {projectPath.parent_path()};
             toml::array folders {};
 
             for (const auto &folder : settings.smartFolders)
@@ -106,7 +112,7 @@ namespace pixelpack
             table.insert_or_assign("smart-folders", std::move(folders));
             AddSettingKeys(table, settings);
 
-            if (!settings.output.empty())
+            if (!settings.output.empty() && !IsDefaultOutput(settings.output, projectPath))
             {
                 table.insert_or_assign("output", MakeProjectPath(settings.output, baseDir));
             }
@@ -166,6 +172,23 @@ namespace pixelpack
         return result.has_filename() ? result : result.parent_path();
     }
 
+    std::filesystem::path MakeDefaultOutput(const std::filesystem::path &projectPath)
+    {
+        return projectPath.parent_path() / projectPath.stem();
+    }
+
+    std::filesystem::path MoveProjectOutput(const std::filesystem::path &output, const std::optional<std::filesystem::path> &previousPath, const std::filesystem::path &target)
+    {
+        if (output.empty() || !previousPath || output == MakeDefaultOutput(*previousPath))
+        {
+            return MakeDefaultOutput(target);
+        }
+
+        return output.parent_path() == previousPath->parent_path()
+            ? target.parent_path() / output.filename()
+            : output;
+    }
+
     std::optional<NineSlice> FindNineSlice(const SpriteSlices &slices, const std::filesystem::path &path)
     {
         const auto rule {FindSpriteRule(slices, path)};
@@ -184,7 +207,7 @@ namespace pixelpack
 
     std::expected<void, std::string> SaveProject(const std::filesystem::path &path, const ProjectSettings &settings)
     {
-        const auto table {MakeProjectTable(settings, path.parent_path())};
+        const auto table {MakeProjectTable(settings, path)};
         std::ofstream file(path, std::ios::binary);
 
         if (!file)

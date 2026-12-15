@@ -47,6 +47,8 @@ namespace pixelpack
     [[nodiscard]] TrimMode GetEffectiveTrimMode(const ProjectSettings &settings) noexcept;
     [[nodiscard]] ProjectSettings LimitToDataFormat(const ProjectSettings &settings);
     [[nodiscard]] std::filesystem::path MakeSpriteKey(const std::filesystem::path &path);
+    [[nodiscard]] std::filesystem::path MakeDefaultOutput(const std::filesystem::path &projectPath);
+    [[nodiscard]] std::filesystem::path MoveProjectOutput(const std::filesystem::path &output, const std::optional<std::filesystem::path> &previousPath, const std::filesystem::path &target);
     [[nodiscard]] std::optional<NineSlice> FindNineSlice(const SpriteSlices &slices, const std::filesystem::path &path);
     [[nodiscard]] std::expected<void, std::string> ValidateSpriteScale(const double scale);
     [[nodiscard]] std::expected<ProjectSettings, std::string> LoadProject(const std::filesystem::path &path);

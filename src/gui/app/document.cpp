@@ -22,18 +22,6 @@ namespace pixelpack::gui
             auto result {std::filesystem::absolute(path).lexically_normal()};
             return result.has_filename() ? result : result.parent_path();
         }
-
-        [[nodiscard]] std::filesystem::path MoveOutput(const std::filesystem::path &output, const std::optional<std::filesystem::path> &previousPath, const std::filesystem::path &target)
-        {
-            if (output.empty() || !previousPath)
-            {
-                return target.parent_path() / kOutputName;
-            }
-
-            return output.parent_path() == previousPath->parent_path()
-                ? target.parent_path() / output.filename()
-                : output;
-        }
     }
 
     Document::~Document()
@@ -84,7 +72,7 @@ namespace pixelpack::gui
         const auto previousOutput {settings.output};
         const auto target {Normalize(path)};
         projectPath = target;
-        settings.output = MoveOutput(previousOutput, previousPath, target);
+        settings.output = MoveProjectOutput(previousOutput, previousPath, target);
 
         if (const auto saved {SaveProject(target, settings)}; !saved) [[unlikely]]
         {

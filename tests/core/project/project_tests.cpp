@@ -42,6 +42,19 @@ TEST_CASE("LoadProject keeps the defaults and writes the output next to the proj
     CHECK(settings->output == dir.GetPath() / "hero");
 }
 
+TEST_CASE("MoveProjectOutput names the output after the project unless it was chosen")
+{
+    const std::filesystem::path project {"game/hero.pixp"};
+
+    CHECK(pixelpack::MoveProjectOutput({}, std::nullopt, project) == "game/hero");
+    CHECK(pixelpack::MoveProjectOutput("game/atlas", std::nullopt, project) == "game/hero");
+    CHECK(pixelpack::MoveProjectOutput("game/hero", project, "game/villain.pixp") == "game/villain");
+    CHECK(pixelpack::MoveProjectOutput("game/hero", project, "other/villain.pixp") == "other/villain");
+    CHECK(pixelpack::MoveProjectOutput("game/atlas", project, "game/villain.pixp") == "game/atlas");
+    CHECK(pixelpack::MoveProjectOutput("game/atlas", project, "other/villain.pixp") == "other/atlas");
+    CHECK(pixelpack::MoveProjectOutput("build/hero", project, "other/villain.pixp") == "build/hero");
+}
+
 TEST_CASE("SaveProject and LoadProject round-trip the settings")
 {
     const pixelpack::test::TempDir dir {"pixelpack-project-roundtrip"};
@@ -77,13 +90,29 @@ TEST_CASE("SaveProject stores paths relative to the project file")
 {
     const pixelpack::test::TempDir dir {"pixelpack-project-relative"};
     const auto file {dir.GetPath() / "hero.pixp"};
-    const pixelpack::ProjectSettings settings {.smartFolders = {dir.GetPath() / "sprites"}, .output = dir.GetPath() / "hero"};
+    const pixelpack::ProjectSettings settings {.smartFolders = {dir.GetPath() / "sprites"}, .output = dir.GetPath() / "build" / "atlas"};
 
     REQUIRE(pixelpack::SaveProject(file, settings).has_value());
 
     const auto text {pixelpack::test::ReadText(file)};
     CHECK(text.find("sprites") != std::string::npos);
+    CHECK(text.find("build/atlas") != std::string::npos);
     CHECK(text.find(dir.GetPath().generic_string()) == std::string::npos);
+}
+
+TEST_CASE("SaveProject leaves out the default output, so renaming the project file renames the export")
+{
+    const pixelpack::test::TempDir dir {"pixelpack-project-rename"};
+    const auto file {dir.GetPath() / "untitled.pixp"};
+    const auto renamed {dir.GetPath() / "hero.pixp"};
+
+    REQUIRE(pixelpack::SaveProject(file, {.output = dir.GetPath() / "untitled"}).has_value());
+    CHECK_FALSE(pixelpack::test::ReadText(file).contains("output"));
+
+    std::filesystem::rename(file, renamed);
+    const auto loaded {pixelpack::LoadProject(renamed)};
+    REQUIRE(loaded.has_value());
+    CHECK(loaded->output == dir.GetPath() / "hero");
 }
 
 TEST_CASE("SaveProject reports an unwritable path")

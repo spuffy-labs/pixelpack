@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Exporting a project that was never saved asks to save it with a dialog that says why: the atlas is written next to the project.
+- The app names the exported atlas and data files after the project (`hero.pixp` exports `hero.png` and `hero.json`) instead of `atlas`, so two projects in the same folder no longer overwrite each other. Saving the project under another name, or renaming the project file, renames the export too, unless the project sets its own `output`. Projects saved before keep exporting to `atlas`.
 
 ## [0.1.2] - 2026-12-11
 
