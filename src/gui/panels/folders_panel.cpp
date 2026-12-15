@@ -16,6 +16,8 @@ namespace pixelpack::gui
         constexpr auto kPanePadding {ImVec2 {18.0F, 16.0F}};
         constexpr auto kTitleButtonGap {12.0F};
         constexpr auto kRevealFrames {2};
+        constexpr auto kPropertyComboW {116.0F};
+        constexpr auto kSearchGap {6.0F};
 
         [[nodiscard]] std::string FormatMatchCount(const std::size_t count)
         {
@@ -81,16 +83,18 @@ namespace pixelpack::gui
                 revealFrames = kRevealFrames;
             }
 
-            const auto loweredFilter {ConvertToLowercase(filter)};
-            
+            UpdateCounts(doc);
+
+            const SpriteFilter spriteFilter {.property = property, .text = ConvertToLowercase(filter), .settings = doc.GetSettings()};
+
             TreeContext context
             {
                 .isSelectable = view != View::atlas,
-                .scales = doc.GetSettings().spriteScales,
-                .disabled = doc.GetSettings().disabledSprites,
+                .settings = doc.GetSettings(),
+                .counts = counts,
                 .selection = selection,
                 .reveal = reveal,
-                .filter = loweredFilter,
+                .filter = spriteFilter,
                 .order = previousRows,
                 .rows = rows,
                 .command = command
@@ -102,9 +106,8 @@ namespace pixelpack::gui
             }
             else
             {
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::InputTextWithHint("##find", "Find sprites by name", &filter);
-                DrawMatchesBar(folders, loweredFilter, selection, context.isSelectable);
+                DrawSearch();
+                DrawMatchesBar(folders, spriteFilter, selection, context.isSelectable);
                 ImGui::Dummy(ImVec2 {0.0F, 4.0F});
             }
 
@@ -136,11 +139,60 @@ namespace pixelpack::gui
         return std::exchange(removal, std::nullopt);
     }
 
-    void FoldersPanel::DrawMatchesBar(const std::vector<FolderView> &folders, const std::string &loweredFilter, Selection &selection, const bool isSelectable)
+    void FoldersPanel::UpdateCounts(const Document &doc)
+    {
+        const auto &settings {doc.GetSettings()};
+        const auto isCurrent {hasCounts && countedFilesRevision == doc.GetFilesRevision() && countedDisabled == settings.disabledSprites && countedScales == settings.spriteScales && countedSlices == settings.spriteSlices};
+
+        if (isCurrent)
+        {
+            return;
+        }
+
+        counts.clear();
+
+        for (const auto &folder : doc.GetFolders())
+        {
+            static_cast<void>(CountRules(settings, folder.tree, folder.path, counts));
+        }
+
+        hasCounts = true;
+        countedFilesRevision = doc.GetFilesRevision();
+        countedDisabled = settings.disabledSprites;
+        countedScales = settings.spriteScales;
+        countedSlices = settings.spriteSlices;
+    }
+
+    void FoldersPanel::DrawSearch()
+    {
+        ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - kPropertyComboW - kSearchGap);
+        ImGui::InputTextWithHint("##find", "Find sprites by name", &filter);
+        ImGui::SameLine(0.0F, kSearchGap);
+        ImGui::SetNextItemWidth(-FLT_MIN);
+
+        if (BeginInkCombo("##property", FindOption(kSpriteProperties, property).label))
+        {
+            for (const auto &option : kSpriteProperties)
+            {
+                if (DrawComboItem(option.label, option.value == property))
+                {
+                    property = option.value;
+                }
+
+                ImGui::SetItemTooltip("%s", option.hint);
+            }
+
+            EndInkCombo();
+        }
+
+        ImGui::SetItemTooltip("Show only the sprites with a setting: disabled, scaled or with a 9-slice");
+    }
+
+    void FoldersPanel::DrawMatchesBar(const std::vector<FolderView> &folders, const SpriteFilter &spriteFilter, Selection &selection, const bool isSelectable)
     {
         const auto isSelectAll {isSelectable && !ImGui::IsAnyItemActive() && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A)};
 
-        if (loweredFilter.empty())
+        if (!spriteFilter.IsActive())
         {
             return;
         }
@@ -149,7 +201,7 @@ namespace pixelpack::gui
 
         for (const auto &folder : folders)
         {
-            CollectMatches(folder.tree, folder.path, {}, loweredFilter, matches);
+            CollectMatches(spriteFilter, folder.tree, folder.path, {}, matches);
         }
 
         ImGui::Dummy(ImVec2 {0.0F, 2.0F});

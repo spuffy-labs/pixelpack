@@ -65,12 +65,12 @@ namespace pixelpack::gui
             return isOpen;
         }
 
-        [[nodiscard]] bool DrawFolderTitle(const FolderView &folder, const bool isSelected, const ImRect &item, const float rowLeft, const float rowRight, const TreeContext &context)
+        [[nodiscard]] bool DrawFolderTitle(const FolderView &folder, const bool isOpen, const bool isSelected, const ImRect &item, const float rowLeft, const float rowRight, const TreeContext &context)
         {
             auto *const drawList {ImGui::GetWindowDrawList()};
             const auto name {ConvertToUtf8(folder.path.filename().empty() ? folder.path : folder.path.filename())};
             const auto count {folder.isScanning ? std::string {"\u2026"} : std::to_string(folder.fileCount)};
-            const auto ink {isSelected ? GetColors().onPink : IsSpriteDisabled(context.disabled, folder.path) ? GetColors().mutedInk : GetColors().ink};
+            const auto ink {isSelected ? GetColors().onPink : IsSpriteDisabled(context.settings.disabledSprites, folder.path) ? GetColors().mutedInk : GetColors().ink};
             const auto isRowHovered {ImGui::IsMouseHoveringRect(ImVec2 {rowLeft, item.Min.y}, ImVec2 {rowRight, item.Max.y})};
             const auto x {item.Min.x + ImGui::GetTreeNodeToLabelSpacing()};
             const auto midY {(item.Min.y + item.Max.y) / 2.0F};
@@ -94,7 +94,7 @@ namespace pixelpack::gui
                 drawList->AddText(ImVec2 {item.Max.x - countW - kCountInset, midY - ImGui::GetFontSize() / 2.0F}, ImGui::GetColorU32(ink), count.c_str());
             }
 
-            DrawScaleBadge(context.scales, folder.path, true, isSelected, item.Min, item.Max, std::max(countW, ImGui::GetFrameHeight()) + kCountBadgeGap, x + kTreeLabelIndent + ImGui::CalcTextSize(name.c_str()).x + kBadgeGap);
+            DrawRuleBadges(context, folder.path, true, isOpen, isSelected, item.Min, item.Max, std::max(countW, ImGui::GetFrameHeight()) + kCountBadgeGap, x + kTreeLabelIndent + ImGui::CalcTextSize(name.c_str()).x + kBadgeGap);
             return isRemoved;
         }
 
@@ -124,7 +124,7 @@ namespace pixelpack::gui
                 return;
             }
 
-            context.filter.empty()
+            !context.filter.IsActive()
                 ? DrawSpriteTree(folder.tree, folder.path, context)
                 : DrawMatches(folder.tree, folder.path, {}, context);
         }
@@ -136,7 +136,7 @@ namespace pixelpack::gui
             const auto isSelected {context.isSelectable && context.selection.Contains(folder.path)};
             FolderRow row {};
 
-            if (IsRevealInside(context, folder.path) || (!context.filter.empty() && HasMatch(folder.tree, {}, context.filter)))
+            if (IsRevealInside(context, folder.path) || (context.filter.IsActive() && HasMatch(context.filter, folder.tree, folder.path, {})))
             {
                 ImGui::SetNextItemOpen(true);
             }
@@ -147,7 +147,7 @@ namespace pixelpack::gui
 
             const ImRect item {ImGui::GetItemRectMin(), ImGui::GetItemRectMax()};
             const auto labelX {item.Min.x + ImGui::GetTreeNodeToLabelSpacing() + kTreeLabelIndent};
-            row.isRemoved = DrawFolderTitle(folder, isSelected, item, rowTop.x, rowTop.x + width, context);
+            row.isRemoved = DrawFolderTitle(folder, row.isOpen, isSelected, item, rowTop.x, rowTop.x + width, context);
             ImGui::PopFont();
             row.headerBottom = DrawFolderPath(ConvertToUtf8(MakeDisplayPath(folder.path, projectDir)), ImVec2 {labelX, item.Max.y - 2.0F}, rowTop.x + width, isSelected);
 

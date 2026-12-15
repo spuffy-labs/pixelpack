@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The menu next to **Find sprites by name** shows only the disabled, scaled or 9-slice sprites, so they are easy to find in nested folders and select together.
+- Rows in the tree show `9-slice` and `off` next to the scale, and closed folders count the sprites inside that are disabled, scaled or have a 9-slice.
 - A chain button between Max width and Max height links the two values: while it is on, choosing one also sets the other to the same size. The app remembers whether it is on.
 - Sprites and folders can be disabled without deleting the files: with **Disabled** or Ctrl+D in the app (in the Atlas view, Ctrl+D disables the sprite under the mouse), with `--disable PATH` on the command line, or in the `[disabled-sprites]` table of the project. The new **Disabled sprites** setting (`disabled-mode`) chooses between a magenta placeholder, where each disabled sprite keeps its frame and size and is drawn from a magenta pixel so the game still finds it, and removing them from the atlas and the data file. Disabled sprites are dimmed in the tree and the grid, the status bar and the command line count them, and the status bar names what was disabled with an **Undo** link.
 

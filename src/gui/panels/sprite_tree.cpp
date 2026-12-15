@@ -4,12 +4,23 @@
 #include "gui/widgets/widgets.hpp"
 #include "core/utf8.hpp"
 #include <imgui_internal.h>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace pixelpack::gui
 {
     namespace
     {
         constexpr auto kEntryBadgeInset {6.0F};
+        constexpr auto kBadgeSpacing {8.0F};
+
+        struct RuleBadge
+        {
+            bool isOwn {false};
+            std::string text {};
+        };
 
         [[nodiscard]] ImU32 ComputeBadgeColor(const bool isSelected, const bool isOwn) noexcept
         {
@@ -30,6 +41,84 @@ namespace pixelpack::gui
             return isSelected
                 ? GetColors().onPink
                 : isDisabled ? GetColors().mutedInk : GetColors().ink;
+        }
+
+        [[nodiscard]] std::optional<RuleBadge> MakeScaleBadge(const SpriteScales &scales, const std::filesystem::path &path, const bool isFolder)
+        {
+            const auto rule {FindSpriteRule(scales, path)};
+
+            if (rule == scales.end() || (isFolder && rule->first != path))
+            {
+                return std::nullopt;
+            }
+
+            return RuleBadge {.isOwn = rule->first == path, .text = std::format("\u00d7{:g}", rule->second)};
+        }
+
+        [[nodiscard]] std::optional<RuleBadge> MakeSliceBadge(const SpriteSlices &slices, const std::filesystem::path &path, const bool isFolder)
+        {
+            const auto rule {FindSpriteRule(slices, path)};
+
+            if (rule == slices.end() || !rule->second || (isFolder && rule->first != path))
+            {
+                return std::nullopt;
+            }
+
+            return RuleBadge {.isOwn = rule->first == path, .text = "9-slice"};
+        }
+
+        [[nodiscard]] std::optional<RuleBadge> MakeDisabledBadge(const DisabledSprites &disabled, const std::filesystem::path &path, const bool isFolder)
+        {
+            const auto rule {FindSpriteRule(disabled, path)};
+
+            if (rule == disabled.end() || !rule->second || (isFolder && rule->first != path))
+            {
+                return std::nullopt;
+            }
+
+            return RuleBadge {.isOwn = rule->first == path, .text = "off"};
+        }
+
+        [[nodiscard]] std::optional<RuleBadge> MakeCountBadge(const std::size_t count, const bool isCovered, const std::string_view what)
+        {
+            if (count == 0 || isCovered)
+            {
+                return std::nullopt;
+            }
+
+            return RuleBadge {.text = std::format("{} {}", count, what)};
+        }
+
+        [[nodiscard]] std::vector<RuleBadge> MakeRuleBadges(const TreeContext &context, const std::filesystem::path &path, const bool isFolder, const bool isOpen)
+        {
+            const auto &settings {context.settings};
+            std::vector<std::optional<RuleBadge>> candidates
+            {
+                MakeScaleBadge(settings.spriteScales, path, isFolder),
+                MakeSliceBadge(settings.spriteSlices, path, isFolder),
+                MakeDisabledBadge(settings.disabledSprites, path, isFolder)
+            };
+
+            if (const auto found {context.counts.find(path)}; isFolder && !isOpen && found != context.counts.end())
+            {
+                const auto &counts {found->second};
+
+                candidates.push_back(MakeCountBadge(counts.scaled, HasProperty(settings, path, SpriteProperty::scaled), "scaled"));
+                candidates.push_back(MakeCountBadge(counts.sliced, HasProperty(settings, path, SpriteProperty::nineSlice), "9-slice"));
+                candidates.push_back(MakeCountBadge(counts.disabled, HasProperty(settings, path, SpriteProperty::disabled), "off"));
+            }
+
+            std::vector<RuleBadge> badges {};
+
+            for (auto &candidate : candidates)
+            {
+                if (candidate)
+                {
+                    badges.push_back(std::move(*candidate));
+                }
+            }
+
+            return badges;
         }
 
         void HandleEntryClick(const std::filesystem::path &path, const bool isFolder, const bool isOpen, TreeContext &context)
@@ -55,10 +144,9 @@ namespace pixelpack::gui
             }
         }
 
-        void DrawEntryLabel(const char *const label, const std::filesystem::path &path, const bool isFolder, const bool isSelected, const TreeContext &context)
+        void DrawEntryLabel(const char *const label, const std::filesystem::path &path, const bool isFolder, const bool isOpen, const bool isSelected, const TreeContext &context)
         {
-            const auto &scales {context.scales};
-            const auto isDisabled {IsSpriteDisabled(context.disabled, path)};
+            const auto isDisabled {IsSpriteDisabled(context.settings.disabledSprites, path)};
 
             ImGui::PushStyleColor(ImGuiCol_Text, ComputeLabelColor(isSelected, isDisabled));
             DrawTreeLabel(label, isFolder, ImGui::GetColorU32(isSelected ? GetColors().onPink : GetColors().blue));
@@ -66,7 +154,7 @@ namespace pixelpack::gui
 
             const auto labelEnd {ImGui::GetItemRectMin().x + ImGui::GetTreeNodeToLabelSpacing() + kTreeLabelIndent + ImGui::CalcTextSize(label).x + kBadgeGap};
 
-            DrawScaleBadge(scales, path, isFolder, isSelected, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), kEntryBadgeInset, labelEnd);
+            DrawRuleBadges(context, path, isFolder, isOpen, isSelected, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), kEntryBadgeInset, labelEnd);
         }
 
         [[nodiscard]] bool DrawEntry(const char *const label, const std::filesystem::path &path, const bool isFolder, TreeContext &context)
@@ -93,7 +181,7 @@ namespace pixelpack::gui
 
             if (!isFolder)
             {
-                ImGui::SetItemTooltip(IsSpriteDisabled(context.disabled, path) ? "Disabled: not packed (Ctrl+D to enable it)" : context.isSelectable ? "Double-click to open it on its own" : "Double-click to open it in the Sprites view");
+                ImGui::SetItemTooltip(IsSpriteDisabled(context.settings.disabledSprites, path) ? "Disabled: not packed (Ctrl+D to enable it)" : context.isSelectable ? "Double-click to open it on its own" : "Double-click to open it in the Sprites view");
             }
 
             if (isRevealed)
@@ -101,7 +189,7 @@ namespace pixelpack::gui
                 ImGui::SetScrollHereY(0.5F);
             }
 
-            DrawEntryLabel(label, path, isFolder, isSelected, context);
+            DrawEntryLabel(label, path, isFolder, isOpen, isSelected, context);
             context.rows.push_back(path);
             return isOpen;
         }
@@ -123,36 +211,31 @@ namespace pixelpack::gui
         }
     }
 
-    void DrawScaleBadge(const SpriteScales &scales, const std::filesystem::path &path, const bool isFolder, const bool isSelected, const ImVec2 rowMin, const ImVec2 rowMax, const float rightInset, const float minX)
+    void DrawRuleBadges(const TreeContext &context, const std::filesystem::path &path, const bool isFolder, const bool isOpen, const bool isSelected, const ImVec2 rowMin, const ImVec2 rowMax, const float rightInset, const float minX)
     {
-        const auto rule {FindSpriteRule(scales, path)};
+        auto x {rowMax.x - rightInset};
 
-        if (rule == scales.end())
+        for (const auto &badge : MakeRuleBadges(context, path, isFolder, isOpen))
         {
-            return;
+            ImGui::PushFont(badge.isOwn ? GetFonts().strong : GetFonts().body, kSmallTextSize + 1.0F);
+
+            const auto size {ImGui::CalcTextSize(badge.text.c_str())};
+            x -= size.x;
+
+            if (x >= minX)
+            {
+                ImGui::GetWindowDrawList()->AddText(ImVec2 {x, (rowMin.y + rowMax.y - size.y) / 2.0F}, ImGui::GetColorU32(ComputeBadgeColor(isSelected, badge.isOwn)), badge.text.c_str());
+            }
+
+            ImGui::PopFont();
+
+            if (x < minX)
+            {
+                return;
+            }
+
+            x -= kBadgeSpacing;
         }
-
-        const auto isOwn {rule->first == path};
-
-        if (isFolder && !isOwn)
-        {
-            return;
-        }
-
-        const auto text {std::format("\u00d7{:g}", rule->second)};
-        const auto color {ComputeBadgeColor(isSelected, isOwn)};
-
-        ImGui::PushFont(isOwn ? GetFonts().strong : GetFonts().body, kSmallTextSize + 1.0F);
-
-        const auto size {ImGui::CalcTextSize(text.c_str())};
-        const auto x {rowMax.x - rightInset - size.x};
-
-        if (x >= minX)
-        {
-            ImGui::GetWindowDrawList()->AddText(ImVec2 {x, (rowMin.y + rowMax.y - size.y) / 2.0F}, ImGui::GetColorU32(color), text.c_str());
-        }
-
-        ImGui::PopFont();
     }
 
     void DrawSpriteTree(const FileTree &tree, const std::filesystem::path &dir, TreeContext &context)
@@ -189,7 +272,7 @@ namespace pixelpack::gui
         {
             const auto relative {prefix + file};
 
-            if (IsMatch(relative, context.filter))
+            if (IsMatch(context.filter, dir / ConvertFromUtf8(file), relative))
             {
                 ImGui::PushID(relative.c_str());
                 static_cast<void>(DrawEntry(relative.c_str(), dir / ConvertFromUtf8(file), false, context));
