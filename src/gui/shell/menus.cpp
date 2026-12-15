@@ -62,6 +62,11 @@ namespace pixelpack::gui
             return Command::showSlices;
         }
 
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_D, kRoute))
+        {
+            return Command::toggleDisabled;
+        }
+
         if (ImGui::Shortcut(ImGuiKey_F5, kRoute))
         {
             return Command::refreshFolders;

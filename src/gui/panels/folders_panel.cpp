@@ -82,7 +82,19 @@ namespace pixelpack::gui
             }
 
             const auto loweredFilter {ConvertToLowercase(filter)};
-            TreeContext context {.isSelectable = view != View::atlas, .scales = doc.GetSettings().spriteScales, .selection = selection, .reveal = reveal, .filter = loweredFilter, .order = previousRows, .rows = rows, .command = command};
+            
+            TreeContext context
+            {
+                .isSelectable = view != View::atlas,
+                .scales = doc.GetSettings().spriteScales,
+                .disabled = doc.GetSettings().disabledSprites,
+                .selection = selection,
+                .reveal = reveal,
+                .filter = loweredFilter,
+                .order = previousRows,
+                .rows = rows,
+                .command = command
+            };
 
             if (folders.empty())
             {

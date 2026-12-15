@@ -21,6 +21,7 @@ namespace pixelpack::gui
         bool isSelectable {false};
         bool isRowHovered {false};
         const SpriteScales &scales;
+        const DisabledSprites &disabled;
         Selection &selection;
         const std::optional<std::filesystem::path> &reveal;
         const std::string &filter;

@@ -73,6 +73,27 @@ TEST_CASE("SaveProject and LoadProject round-trip the sprite scales relative to 
     CHECK(loaded->spriteScales == saved.spriteScales);
 }
 
+TEST_CASE("SaveProject and LoadProject round-trip the disabled sprites and the folder exceptions")
+{
+    const pixelpack::test::TempDir dir {"pixelpack-project-disabled"};
+    const auto file {dir.GetPath() / "hero.pixp"};
+    const auto wip {dir.GetPath() / "sprites" / "wip"};
+    pixelpack::ProjectSettings saved {};
+    saved.disabledSprites = {{wip, true}, {wip / "hero.png", false}};
+
+    REQUIRE(pixelpack::SaveProject(file, saved).has_value());
+
+    const auto loaded {pixelpack::LoadProject(file)};
+    REQUIRE(loaded.has_value());
+    CHECK(loaded->disabledSprites == saved.disabledSprites);
+    CHECK(pixelpack::IsSpriteDisabled(loaded->disabledSprites, wip / "boss.png"));
+    CHECK_FALSE(pixelpack::IsSpriteDisabled(loaded->disabledSprites, wip / "hero.png"));
+    CHECK_FALSE(pixelpack::IsSpriteDisabled(loaded->disabledSprites, dir.GetPath() / "sprites" / "ok.png"));
+
+    pixelpack::test::WriteText(file, "[disabled-sprites]\n\"a.png\" = 1\n");
+    CHECK_FALSE(pixelpack::LoadProject(file).has_value());
+}
+
 TEST_CASE("LoadProject rejects sprite scales outside the range")
 {
     const pixelpack::test::TempDir dir {"pixelpack-project-sprite-scales-errors"};

@@ -46,9 +46,15 @@ namespace pixelpack::gui
         }
     }
 
+    const std::optional<std::filesystem::path> &AtlasPanel::GetHoveredPath() const noexcept
+    {
+        return hoveredPath;
+    }
+
     Command AtlasPanel::Draw(const ImRect &rect, const Document &doc, Selection &selection)
     {
         auto command {Command::none};
+        hoveredPath.reset();
 
         if (BeginPane("##atlas", rect, kPanePadding, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
         {
@@ -128,7 +134,14 @@ namespace pixelpack::gui
         const auto hovered {DrawSheets(built, flow, base, headerH)};
         auto command {Command::none};
 
-        if (hovered && !isPanMode && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        const auto isPlaceholder {hovered && built.sprites[hovered->idx].isPlaceholder};
+
+        if (hovered && !isPlaceholder)
+        {
+            hoveredPath = built.sprites[hovered->idx].path;
+        }
+
+        if (hovered && !isPlaceholder && !isPanMode && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
             selection.SelectOnly(built.sprites[hovered->idx].path, Reveal::tree);
             command = Command::showSprites;
@@ -180,7 +193,7 @@ namespace pixelpack::gui
             }
 
             const auto mouse {ImGui::GetMousePos()};
-            const auto spriteIdx {FindSpriteAt(built, idx, ImVec2 {(mouse.x - origin.x) / zoom, (mouse.y - origin.y) / zoom})};
+            const auto spriteIdx {FindSpriteAt(built, idx, ImVec2 {(mouse.x - origin.x) / zoom, (mouse.y - origin.y) / zoom}, zoom)};
 
             hovered = spriteIdx ? std::optional {HoveredSprite {.idx = *spriteIdx, .origin = origin}} : std::nullopt;
         }

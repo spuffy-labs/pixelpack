@@ -53,6 +53,7 @@ namespace pixelpack::gui
         [[nodiscard]] bool IsDirty() const noexcept;
         [[nodiscard]] bool IsBusy() const noexcept;
         [[nodiscard]] bool IsExporting() const noexcept;
+        [[nodiscard]] bool CanUndoDisabled() const noexcept;
         [[nodiscard]] const ProjectSettings &GetSettings() const noexcept;
         [[nodiscard]] const Status &GetStatus() const noexcept;
         [[nodiscard]] ExportProgress GetExportProgress() const;
@@ -77,6 +78,9 @@ namespace pixelpack::gui
         void SetDataFormat(const DataFormat format);
         void SetSpriteScale(const std::span<const std::filesystem::path> targets, const double scale);
         void SetSpriteSlice(const std::span<const std::filesystem::path> targets, const std::optional<NineSlice> &slice);
+        void SetSpriteDisabled(const std::span<const std::filesystem::path> targets, const bool isDisabled);
+        void SetDisabledMode(const DisabledMode mode);
+        void UndoDisabled();
         void Export();
         void Update();
 
@@ -113,6 +117,7 @@ namespace pixelpack::gui
         bool isExportPending {false};
         ProjectSettings settings {};
         std::optional<std::filesystem::path> projectPath {};
+        std::optional<DisabledSprites> disabledUndo {};
         std::shared_ptr<const BuiltAtlas> built {};
         std::shared_ptr<ImageCache> imageCache {std::make_shared<ImageCache>(kImageCacheBudget)};
         std::vector<FolderView> folders {};

@@ -1,5 +1,7 @@
 #include "gui/panels/sprite_outlines.hpp"
 #include "gui/widgets/theme.hpp"
+#include <algorithm>
+#include <cmath>
 
 namespace pixelpack::gui
 {
@@ -9,10 +11,33 @@ namespace pixelpack::gui
         constexpr auto kOutlineAlpha {0.75F};
         constexpr auto kTagPadding {ImVec2 {7.0F, 4.0F}};
         constexpr auto kTagOffset {2.0F};
+        constexpr auto kMinPlaceholderHit {8.0F};
 
         [[nodiscard]] bool IsOnSheet(const BuiltAtlas &built, const std::size_t idx, const std::size_t sheet) noexcept
         {
-            return built.layout.placements[idx].sheet == sheet && built.links[idx].master == idx;
+            return built.layout.placements[idx].sheet == sheet
+                && built.links[idx].master == idx
+                && !built.sprites[idx].isPlaceholder;
+        }
+
+        [[nodiscard]] bool IsOnPlaceholder(const Rect &block, const ImVec2 point, const float zoom) noexcept
+        {
+            const auto half {std::max(static_cast<float>(block.w), kMinPlaceholderHit / zoom) / 2.0F};
+            const auto centerX {static_cast<float>(block.x) + static_cast<float>(block.w) / 2.0F};
+            const auto centerY {static_cast<float>(block.y) + static_cast<float>(block.h) / 2.0F};
+            return std::abs(point.x - centerX) <= half && std::abs(point.y - centerY) <= half;
+        }
+
+        [[nodiscard]] Rect MakePlaceholderBlock(const Rect &pixel) noexcept
+        {
+            return {.x = pixel.x - kPlaceholderBorder, .y = pixel.y - kPlaceholderBorder, .w = pixel.w + 2 * kPlaceholderBorder, .h = pixel.h + 2 * kPlaceholderBorder};
+        }
+
+        [[nodiscard]] std::string FormatPlaceholderTag(const BuiltAtlas &built)
+        {
+            const auto count {std::ranges::count_if(built.sprites, &Sprite::isPlaceholder)};
+            const auto *const pronoun {count == 1 ? "it" : "them"};
+            return std::format("Magenta placeholder of {} disabled sprite{}\nThe game draws {} from this pixel. Enable {} in the Sprites view", count, count == 1 ? "" : "s", pronoun, pronoun);
         }
 
         [[nodiscard]] std::string FormatSpriteTag(const Sprite &sprite)
@@ -25,11 +50,24 @@ namespace pixelpack::gui
             return std::format("{}  {}\u00d7{}  \u00b7  \u00d7{:g}", sprite.name, sprite.sourceW, sprite.sourceH, sprite.scale);
         }
 
+        [[nodiscard]] std::optional<std::size_t> FindPlaceholder(const BuiltAtlas &built, const std::size_t sheet) noexcept
+        {
+            for (std::size_t idx {0}; idx < built.sprites.size(); ++idx)
+            {
+                if (built.sprites[idx].isPlaceholder && built.layout.placements[idx].sheet == sheet)
+                {
+                    return idx;
+                }
+            }
+
+            return std::nullopt;
+        }
+
         void DrawOutline(const BuiltAtlas &built, const std::size_t idx, const float zoom, ImDrawList *const drawList, const ImVec2 origin, const ImU32 color, const float thickness)
         {
             const auto &placement {built.layout.placements[idx]};
             const auto &sprite {built.sprites[idx]};
-            const auto &rect {placement.rect};
+            const auto rect {sprite.isPlaceholder ? MakePlaceholderBlock(placement.rect) : placement.rect};
             const auto ToScreen = [&origin, zoom](const int x, const int y)
             {
                 return ImVec2 {origin.x + static_cast<float>(x) * zoom, origin.y + static_cast<float>(y) * zoom};
@@ -63,8 +101,13 @@ namespace pixelpack::gui
         }
     }
 
-    std::optional<std::size_t> FindSpriteAt(const BuiltAtlas &built, const std::size_t sheet, const ImVec2 point)
+    std::optional<std::size_t> FindSpriteAt(const BuiltAtlas &built, const std::size_t sheet, const ImVec2 point, const float zoom)
     {
+        if (const auto placeholder {FindPlaceholder(built, sheet)}; placeholder && IsOnPlaceholder(MakePlaceholderBlock(built.layout.placements[*placeholder].rect), point, zoom))
+        {
+            return placeholder;
+        }
+
         for (std::size_t idx {0}; idx < built.sprites.size(); ++idx)
         {
             const auto &rect {built.layout.placements[idx].rect};
@@ -95,8 +138,9 @@ namespace pixelpack::gui
     void DrawSpriteTag(const BuiltAtlas &built, const std::size_t idx, const float zoom, const ImVec2 origin)
     {
         auto *const drawList {ImGui::GetForegroundDrawList()};
-        const auto &rect {built.layout.placements[idx].rect};
-        const auto text {FormatSpriteTag(built.sprites[idx])};
+        const auto &sprite {built.sprites[idx]};
+        const auto rect {sprite.isPlaceholder ? MakePlaceholderBlock(built.layout.placements[idx].rect) : built.layout.placements[idx].rect};
+        const auto text {sprite.isPlaceholder ? FormatPlaceholderTag(built) : FormatSpriteTag(sprite)};
 
         DrawOutline(built, idx, zoom, drawList, origin, ImGui::GetColorU32(GetColors().pink), 2.0F);
         ImGui::PushFont(GetFonts().strong, kSmallTextSize);

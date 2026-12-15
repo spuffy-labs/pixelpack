@@ -74,6 +74,85 @@ TEST_CASE("RunPack scales single sprites and folders and writes the factor to th
     CHECK_FALSE(pixelpack::BuildAtlas(settings).has_value());
 }
 
+TEST_CASE("RunPack replaces disabled sprites with a magenta placeholder that keeps their size")
+{
+    const pixelpack::test::TempDir dir {"pixelpack-pipeline-disabled"};
+    const auto input {dir.GetPath() / "in"};
+    WriteSprite(input / "a.png", 8, 8, 10);
+    WriteSprite(input / "sub" / "b.png", 6, 4, 20);
+    WriteSprite(input / "sub" / "c.png", 4, 4, 30);
+    WriteSprite(input / "sub" / "d.png", 5, 5, 40);
+
+    auto settings {MakeProjectSettings(input, dir.GetPath() / "out" / "atlas")};
+    settings.layout = pixelpack::JsonLayout::hash;
+    settings.extrude = 1;
+    settings.stack.shouldStackIdentical = true;
+    settings.disabledSprites = {{input / "sub", true}, {input / "sub" / "c.png", false}};
+
+    const auto built {pixelpack::BuildAtlas(settings)};
+    REQUIRE(built.has_value());
+    const auto report {pixelpack::WriteAtlas(*built, settings)};
+    REQUIRE(report.has_value());
+    CHECK(report->spriteCount == 2);
+    CHECK(report->disabledCount == 2);
+    CHECK(report->stackedCount == 0);
+
+    const auto json = nlohmann::json::parse(pixelpack::test::ReadText(report->dataPaths[0]));
+    const auto &frames {json["frames"]};
+    REQUIRE(frames.size() == 4);
+
+    const auto &placeholder {frames["sub/b.png"]};
+    CHECK(placeholder["frame"]["w"] == 1);
+    CHECK(placeholder["frame"]["h"] == 1);
+    CHECK(placeholder["trimmed"] == true);
+    CHECK(placeholder["placeholder"] == true);
+    CHECK(placeholder["spriteSourceSize"] == nlohmann::json {{"x", 0}, {"y", 0}, {"w", 6}, {"h", 4}});
+    CHECK(placeholder["sourceSize"] == nlohmann::json {{"w", 6}, {"h", 4}});
+    CHECK(frames["sub/d.png"]["frame"] == placeholder["frame"]);
+    CHECK_FALSE(frames["sub/c.png"].contains("placeholder"));
+
+    const auto &atlas {built->images[0]};
+    const int x {placeholder["frame"]["x"]};
+    const int y {placeholder["frame"]["y"]};
+
+    for (int dy {-1}; dy <= 1; ++dy)
+    {
+        for (int dx {-1}; dx <= 1; ++dx)
+        {
+            const auto *const pixel {atlas.pixels.data() + pixelpack::ComputePixelOffset(atlas.w, x + dx, y + dy)};
+            CHECK(std::vector<std::uint8_t>(pixel, pixel + pixelpack::kChannelCount) == std::vector<std::uint8_t> {255, 0, 255, 255});
+        }
+    }
+}
+
+TEST_CASE("BuildAtlas removes disabled sprites in the remove mode")
+{
+    const pixelpack::test::TempDir dir {"pixelpack-pipeline-disabled-remove"};
+    const auto input {dir.GetPath() / "in"};
+    WriteSprite(input / "a.png", 8, 8, 10);
+    WriteSprite(input / "b.png", 6, 4, 20);
+
+    auto settings {MakeProjectSettings(input, dir.GetPath() / "out" / "atlas")};
+    settings.disabledMode = pixelpack::DisabledMode::remove;
+    settings.disabledSprites = {{input / "b.png", true}};
+
+    const auto built {pixelpack::BuildAtlas(settings)};
+    REQUIRE(built.has_value());
+    REQUIRE(built->sprites.size() == 1);
+    CHECK(built->sprites[0].name == "a.png");
+    CHECK(built->disabledCount == 1);
+
+    settings.disabledSprites = {{input, true}};
+    const auto empty {pixelpack::BuildAtlas(settings)};
+    REQUIRE_FALSE(empty.has_value());
+    CHECK(empty.error() == "every sprite is disabled");
+
+    settings.disabledMode = pixelpack::DisabledMode::placeholder;
+    const auto onlyPlaceholders {pixelpack::BuildAtlas(settings)};
+    REQUIRE(onlyPlaceholders.has_value());
+    CHECK(onlyPlaceholders->sprites.size() == 2);
+}
+
 TEST_CASE("RunPack stores identical sprites once and exports the stack")
 {
     const pixelpack::test::TempDir dir {"pixelpack-pipeline-stack"};

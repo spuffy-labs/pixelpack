@@ -60,7 +60,7 @@ namespace pixelpack::gui
 
         const auto rects {panes.Arrange(std::exchange(shouldResetLayout, false))};
         DrawPanes(rects);
-        DrawStatusBar(rects.status, doc);
+        Dispatch(DrawStatusBar(rects.status, doc));
         panes.DrawRules(rects);
         DrawPopups();
         doc.Update();

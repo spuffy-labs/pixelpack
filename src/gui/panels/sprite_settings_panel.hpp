@@ -21,8 +21,9 @@ namespace pixelpack::gui
     private:
 
         [[nodiscard]] bool DrawHeader(const Document &doc, Selection &selection, SpriteImages &images);
-        void DrawScaleSection(Document &doc, const std::span<const std::filesystem::path> paths);
+        void DrawSpriteSections(Document &doc, const std::span<const std::filesystem::path> paths);
         void DrawSliceSections(Document &doc, const std::span<const std::filesystem::path> paths, SpriteImages &images);
+        void DrawDisabled(Document &doc, const std::span<const std::filesystem::path> paths);
         void DrawScale(Document &doc, const std::span<const std::filesystem::path> paths);
         void DrawSlice(Document &doc, const std::span<const std::filesystem::path> paths, SpriteImages &images);
         void DrawSlicePadding(Document &doc, const std::span<const std::filesystem::path> paths, SpriteImages &images);

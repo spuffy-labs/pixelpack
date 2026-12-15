@@ -91,6 +91,19 @@ pixelpack pack sprites -o build/atlas --sprite-scale sprites/boss.png=0.1 --spri
 
 The rule closest to a sprite wins, so a sprite keeps its own scale inside a scaled folder. The factor multiplies `--scale`.
 
+## Disabled sprites
+
+A sprite you are not sure about can be left out of the atlas without deleting the file: `--disable PATH` disables one sprite, or every sprite in a folder (repeat the option for more paths).
+
+```bash
+pixelpack pack sprites -o build/atlas --disable sprites/boss.png --disable sprites/wip
+```
+
+`--disabled-mode` chooses what happens to them:
+
+- `placeholder` (default): the atlas gets a 3×3 magenta block and every disabled sprite keeps its frame, with its own name and size, pointing at the magenta pixel in the middle. A game that still draws the sprite shows a magenta box instead of failing to find it. The block is packed only when at least one sprite is disabled.
+- `remove`: disabled sprites are left out of the atlas and of the data file.
+
 ## 9-slice
 
 UI sprites that the game draws at many sizes (buttons, panels, frames) can get a 9-slice with `--nine-slice PATH=LEFT,TOP,RIGHT,BOTTOM`:
@@ -114,7 +127,7 @@ format = "hash"
 data-format = "json"
 ```
 
-The keys have the same names as the command-line options, without the leading dashes: `max-size`, `max-width`, `max-height`, `fixed-width`, `fixed-height`, `size-constraint`, `force-square`, `texture-format`, `pixel-format`, `compression`, `transparency`, `scale`, `scale-mode`, `placing-method`, `pack-mode`, `heuristic`, `multipack`, `rotate`, `stack-identical`, `stack-flipped`, `stack-rotated`, `trim-mode`, `trim-margin`, `transparency-threshold`, `extrude`, `border-padding` and `padding`.
+The keys have the same names as the command-line options, without the leading dashes: `max-size`, `max-width`, `max-height`, `fixed-width`, `fixed-height`, `size-constraint`, `force-square`, `texture-format`, `pixel-format`, `compression`, `transparency`, `scale`, `scale-mode`, `placing-method`, `pack-mode`, `heuristic`, `multipack`, `rotate`, `stack-identical`, `stack-flipped`, `stack-rotated`, `trim-mode`, `trim-margin`, `transparency-threshold`, `disabled-mode`, `extrude`, `border-padding` and `padding`.
 
 The scale of single sprites and folders is a table of paths, relative to the project file:
 
@@ -139,4 +152,13 @@ middle = [13, 1]
 
 [sprite-slices]
 "sprites/ui/logo.png" = false
+```
+
+Disabled sprites are a table of the same kind. `false` enables again a sprite inside a disabled folder:
+
+```toml
+[disabled-sprites]
+"sprites/wip" = true
+"sprites/wip/hero.png" = false
+"sprites/boss.png" = true
 ```

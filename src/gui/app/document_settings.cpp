@@ -1,10 +1,22 @@
 #include "gui/app/document.hpp"
+#include "core/utf8.hpp"
+#include <format>
+#include <utility>
 
 namespace pixelpack::gui
 {
     namespace
     {
         constexpr auto kDefaultSpriteScale {1.0};
+
+        [[nodiscard]] std::string DescribeDisabled(const std::span<const std::filesystem::path> targets, const bool isDisabled)
+        {
+            const auto *const verb {isDisabled ? "Disabled" : "Enabled"};
+
+            return targets.size() == 1
+                ? std::format("{} {}", verb, ConvertToUtf8(targets.front().filename()))
+                : std::format("{} {} items", verb, targets.size());
+        }
     }
 
     void Document::SetPacking(const PackSettings &pack)
@@ -90,6 +102,51 @@ namespace pixelpack::gui
             }
         }
 
+        MarkEdited(true);
+    }
+
+    bool Document::CanUndoDisabled() const noexcept
+    {
+        return disabledUndo.has_value();
+    }
+
+    void Document::SetSpriteDisabled(const std::span<const std::filesystem::path> targets, const bool isDisabled)
+    {
+        auto previous {settings.disabledSprites};
+        auto &disabled {settings.disabledSprites};
+
+        for (const auto &target : targets)
+        {
+            const auto key {MakeSpriteKey(target)};
+
+            disabled.erase(key);
+
+            if (isDisabled != IsSpriteDisabled(disabled, key))
+            {
+                disabled.emplace(key, isDisabled);
+            }
+        }
+
+        MarkEdited(true);
+        SetStatus(DescribeDisabled(targets, isDisabled), false);
+        disabledUndo = std::move(previous);
+    }
+
+    void Document::SetDisabledMode(const DisabledMode mode)
+    {
+        settings.disabledMode = mode;
+        MarkEdited(true);
+    }
+
+    void Document::UndoDisabled()
+    {
+        if (!disabledUndo)
+        {
+            return;
+        }
+
+        settings.disabledSprites = *std::exchange(disabledUndo, std::nullopt);
+        status = Status {};
         MarkEdited(true);
     }
 }

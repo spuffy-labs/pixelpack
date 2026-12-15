@@ -381,6 +381,11 @@ namespace pixelpack::gui
         isPackChanged |= DrawIntStepper("##padding", pack.padding, paddingText, 0, kMaxPadding);
         ImGui::SetItemTooltip("Empty pixels between the sprites");
 
+        if (auto disabledMode {doc.GetSettings().disabledMode}; DrawOptionCombo("Disabled sprites", "##disabledMode", kDisabledModes, disabledMode, "What happens to the sprites disabled in the Sprites view (Ctrl+D)"))
+        {
+            doc.SetDisabledMode(disabledMode);
+        }
+
         if (isPackChanged)
         {
             doc.SetPacking(pack);

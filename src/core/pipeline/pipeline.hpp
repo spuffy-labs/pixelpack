@@ -21,10 +21,13 @@
 
 namespace pixelpack
 {
+    inline constexpr auto kPlaceholderBorder {1};
+
     using WriteProgress = std::function<void(const std::size_t done, const std::size_t total, const std::string &step)>;
 
     struct BuiltAtlas
     {
+        std::size_t disabledCount {0};
         PackResult layout {};
         std::vector<Image> images {};
         std::vector<Sprite> sprites {};
@@ -35,11 +38,13 @@ namespace pixelpack
     {
         std::size_t spriteCount {0};
         std::size_t stackedCount {0};
+        std::size_t disabledCount {0};
         std::vector<Size> sheets {};
         std::vector<std::filesystem::path> imagePaths {};
         std::vector<std::filesystem::path> dataPaths {};
     };
 
+    [[nodiscard]] std::size_t CountEnabledSprites(const BuiltAtlas &built);
     [[nodiscard]] std::filesystem::path MakeImagePath(const std::filesystem::path &output, const TextureFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::filesystem::path MakeDataPath(const std::filesystem::path &output, const DataFormat format, const std::optional<std::size_t> sheet = {});
     [[nodiscard]] std::expected<BuiltAtlas, std::string> BuildAtlas(const ProjectSettings &settings, const std::stop_token stop = {});

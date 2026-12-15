@@ -17,6 +17,7 @@ namespace pixelpack
         int sourceW {0};
         int sourceH {0};
         double scale {1.0};
+        bool isPlaceholder {false};
         std::string name {};
         Image image {};
         std::vector<Point> hull {};

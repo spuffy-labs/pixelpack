@@ -21,6 +21,8 @@ namespace pixelpack::gui
         showSprites,
         showSlices,
         toggleTheme,
-        removeFolder
+        removeFolder,
+        toggleDisabled,
+        undoDisabled,
     };
 }

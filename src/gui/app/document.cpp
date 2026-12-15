@@ -213,6 +213,7 @@ namespace pixelpack::gui
     void Document::SetStatus(std::string text, const bool isError)
     {
         status = Status {.isError = isError, .text = std::move(text)};
+        disabledUndo.reset();
     }
 
     void Document::MarkEdited(const bool shouldRepack)

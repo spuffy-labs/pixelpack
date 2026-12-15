@@ -32,6 +32,7 @@ namespace
         settings.trim = {.margin = 5, .threshold = 20, .mode = pixelpack::TrimMode::flushPosition};
         settings.layout = pixelpack::JsonLayout::hash;
         settings.dataFormat = pixelpack::DataFormat::spine;
+        settings.disabledMode = pixelpack::DisabledMode::remove;
         return settings;
     }
 }

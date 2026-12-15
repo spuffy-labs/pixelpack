@@ -15,13 +15,13 @@
 - Click **Add folder** to add a smart folder, or drop folders on the window. Each smart folder shows its images and subfolders as a tree.
 - The atlas is repacked as soon as the settings change, or the files change on disk.
 - The × on a folder row removes it from the project after a confirmation; the files stay on disk.
-- Type in **Find sprites by name** to list the matching sprites without the folder structure. **Select all** (or Ctrl+A) selects them, for example every `_60` sprite to give them the same scale. Rows with a scale show it in the tree.
+- Type in **Find sprites by name** to list the matching sprites without the folder structure. **Select all** (or Ctrl+A) selects them, for example every `_60` sprite to give them the same scale. Rows with a scale show it in the tree. Disabled sprites and folders are dimmed.
 
 ## Atlas view
 
 The **Atlas | Sprites | 9-Slice** switch in the top bar (Ctrl+1 / Ctrl+2 / Ctrl+3) changes the view. **Atlas** packs the sprites and previews the atlas.
 
-- Hover a sprite to see its name and size.
+- Hover a sprite to see its name and size. The magenta block of the [disabled sprites](#sprites-view) says how many sprites it stands for.
 - Zoom with Alt + mouse wheel. Drag with the middle button, or turn on the hand button above the atlas and drag with the left button.
 - Drag the lines between the panels to resize them.
 - Double-click a sprite in the atlas or in the tree to open it in the Sprites view.
@@ -33,6 +33,7 @@ The **Atlas | Sprites | 9-Slice** switch in the top bar (Ctrl+1 / Ctrl+2 / Ctrl+
 - Click a sprite or a folder in the tree or in the grid to select it. Ctrl adds to the selection, Shift selects a range, Ctrl+A selects every sprite shown, a click on an empty spot or Esc clears it.
 - A folder or several sprites are shown as a grid; a double-click shows one sprite large (Alt + mouse wheel zooms, the middle button drags). The view reads the image files, so it works while the atlas is still packing.
 - The right column has the image size, the size in the atlas and the **Scale** factor of the selection (0.01 to 1, with ×1.00, ×0.75, ×0.5 and ×0.25 presets). Setting the same scale as the parent folder (or 1) removes the sprite's own scale.
+- **Disabled** in the right column (or Ctrl+D; in the Atlas view, Ctrl+D disables the sprite under the mouse) leaves the selected sprites and folders out of the atlas without deleting the files. The status bar names what was disabled or enabled, with an **Undo** link that restores the sprites as they were. **Disabled sprites** in the Sprites section of the settings chooses between a **Magenta placeholder**, which keeps their frames with their size and draws them from a magenta pixel, and **Remove**. See [Data formats](data-formats.md#disabled-sprites).
 
 ## 9-Slice view
 

@@ -13,6 +13,7 @@ namespace pixelpack
             "smart-folders",
             "sprite-scales",
             "sprite-slices",
+            "disabled-sprites",
             "output"
         };
 
@@ -322,6 +323,37 @@ namespace pixelpack
             return std::nullopt;
         }
 
+        [[nodiscard]] std::optional<std::string> ReadDisabledSprites(const toml::table &table, const std::filesystem::path &baseDir, DisabledSprites &target)
+        {
+            const auto *const node {table.get("disabled-sprites")};
+
+            if (!node)
+            {
+                return std::nullopt;
+            }
+
+            const auto *const disabled {node->as_table()};
+
+            if (!disabled)
+            {
+                return "'disabled-sprites' must be a table of paths and booleans";
+            }
+
+            for (const auto &[key, value] : *disabled)
+            {
+                const auto *const isDisabled {value.as_boolean()};
+
+                if (!isDisabled)
+                {
+                    return std::format("disabled-sprites '{}' must be true or false", key.str());
+                }
+
+                target.insert_or_assign(MakeSpriteKey(baseDir / ConvertFromUtf8(key.str())), isDisabled->get());
+            }
+
+            return std::nullopt;
+        }
+
         template <typename T>
         [[nodiscard]] std::optional<SettingValue> ReadNodeAs(const toml::node &node)
         {
@@ -412,7 +444,17 @@ namespace pixelpack
                 return error;
             }
 
-            return ReadSpriteSlices(table, baseDir, settings.spriteSlices);
+            if (const auto error {ReadSpriteSlices(table, baseDir, settings.spriteSlices)})
+            {
+                return error;
+            }
+
+            if (const auto error {ReadDisabledSprites(table, baseDir, settings.disabledSprites)})
+            {
+                return error;
+            }
+
+            return std::nullopt;
         }
 
         void AddSmartFolders(const ProjectPaths &paths, const std::filesystem::path &baseDir, std::vector<std::filesystem::path> &smartFolders)

@@ -31,6 +31,7 @@ namespace pixelpack::cli
             std::vector<std::string> inputs {};
             std::vector<std::string> spriteScales {};
             std::vector<std::string> nineSlices {};
+            std::vector<std::string> disabled {};
         };
 
         [[nodiscard]] std::expected<void, std::string> AddSpriteScale(const std::string &rule, SpriteScales &scales)
@@ -164,6 +165,11 @@ namespace pixelpack::cli
                 }
             }
 
+            for (const auto &path : args.disabled)
+            {
+                settings->disabledSprites.insert_or_assign(MakeSpriteKey(path), true);
+            }
+
             return settings;
         }
 
@@ -185,7 +191,9 @@ namespace pixelpack::cli
                 return 1;
             }
 
-            std::println(out, "Packed {} sprites ({} stacked) into {} atlas(es)", report->spriteCount, report->stackedCount, report->sheets.size());
+            const auto disabled {report->disabledCount > 0 ? std::format(", {} disabled", report->disabledCount) : std::string {}};
+            
+            std::println(out, "Packed {} sprites ({} stacked{}) into {} atlas(es)", report->spriteCount, report->stackedCount, disabled, report->sheets.size());
 
             for (std::size_t idx {0}; idx < report->sheets.size(); ++idx)
             {
@@ -247,6 +255,7 @@ namespace pixelpack::cli
 
             command.add_option("--sprite-scale", args.spriteScales, "Scale of one sprite or of every sprite in a folder, as PATH=FACTOR (0.01-1); repeat for more. Multiplies --scale; the factor is written to the frame in the JSON")->allow_extra_args(false)->take_all();
             command.add_option("--nine-slice", args.nineSlices, "9-slice borders of one sprite or of every sprite in a folder, as PATH=LEFT,TOP,RIGHT,BOTTOM in image pixels; repeat for more. Sliced sprites are not trimmed and get a \"nineSlice\" object in the JSON")->allow_extra_args(false)->take_all();
+            command.add_option("--disable", args.disabled, "Leave out one sprite or every sprite in a folder, as PATH; repeat for more. --disabled-mode chooses whether they become a magenta placeholder or disappear")->allow_extra_args(false)->take_all();
             command.add_option("-p,--project", args.projectPath, "PixelPack project file (TOML)")->check(CLI::ExistingFile);
         }
     }

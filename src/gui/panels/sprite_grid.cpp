@@ -21,6 +21,7 @@ namespace pixelpack::gui
         constexpr auto kBadgeMargin {4.0F};
         constexpr auto kBadgePadding {ImVec2 {4.0F, 2.0F}};
         constexpr auto kHintGap {6.0F};
+        constexpr auto kDisabledVeil {0.7F};
 
         void ScrollToReveal(const std::span<const std::filesystem::path> order, const std::optional<std::filesystem::path> &reveal, const int columns)
         {
@@ -68,7 +69,7 @@ namespace pixelpack::gui
             drawList->AddText(ImVec2 {cellMax.x - badgeW - (kBadgeMargin + kBadgePadding.x), cellMin.y + (kBadgeMargin + kBadgePadding.y)}, ImGui::GetColorU32(GetColors().onPink), badge.c_str());
         }
 
-        void DrawCell(const std::span<const std::filesystem::path> order, const std::size_t item, const ImVec2 cellMin, const float cellW, Selection &selection, SpriteImages &images, const SpriteScales &scales)
+        void DrawCell(const std::span<const std::filesystem::path> order, const std::size_t item, const ImVec2 cellMin, const float cellW, Selection &selection, SpriteImages &images, const ProjectSettings &settings)
         {
             auto *const drawList {ImGui::GetWindowDrawList()};
             const auto &path {order[item]};
@@ -91,13 +92,23 @@ namespace pixelpack::gui
             const auto isHovered {ImGui::IsItemHovered()};
             const auto isSelected {selection.Contains(path)};
             const auto name {ConvertToUtf8(path.filename())};
+            const auto &scales {settings.spriteScales};
             const auto rule {FindSpriteRule(scales, path)};
+            const auto isDisabled {IsSpriteDisabled(settings.disabledSprites, path)};
 
             drawList->AddRectFilled(cellMin, cellMax, ImGui::GetColorU32(isHovered ? GetColors().overprintTint : GetColors().blueTint));
             DrawCellThumbnail(drawList, image, cellMin, cellW);
+
+            if (isDisabled)
+            {
+                drawList->AddRectFilled(cellMin, cellMax, ImGui::GetColorU32(GetColors().paper, kDisabledVeil));
+            }
+
             drawList->AddRect(cellMin, cellMax, ImGui::GetColorU32(isSelected ? GetColors().pink : GetColors().blue), 0.0F, ImDrawFlags_None, isSelected ? 2.0F : 1.0F);
             ImGui::PushFont(GetFonts().body, kSmallTextSize + 1.0F);
+            ImGui::PushStyleColor(ImGuiCol_Text, isDisabled ? GetColors().mutedInk : GetColors().ink);
             ImGui::RenderTextEllipsis(drawList, ImVec2 {cellMin.x + kLabelInsetX, cellMax.y - kLabelH + kLabelInsetY}, ImVec2 {cellMax.x - kLabelInsetX, cellMax.y}, cellMax.x - kLabelInsetX, name.c_str(), nullptr, nullptr);
+            ImGui::PopStyleColor();
 
             if (rule != scales.end() && rule->second != 1.0)
             {
@@ -105,15 +116,13 @@ namespace pixelpack::gui
             }
 
             ImGui::PopFont();
-            ImGui::SetItemTooltip("%s", name.c_str());
+            ImGui::SetItemTooltip(isDisabled ? "%s (disabled)" : "%s", name.c_str());
             ImGui::PopID();
         }
     }
 
     void SpritePanel::DrawGrid(const Document &doc, const std::span<const std::filesystem::path> order, Selection &selection, SpriteImages &images)
     {
-        const auto &scales {doc.GetSettings().spriteScales};
-
         DrawHeading(std::format("{} sprites", order.size()).c_str(), GetFonts().heavy, kSectionSize, GetColors().blue);
         ImGui::PushFont(GetFonts().body, kSmallTextSize + 1.0F);
         ImGui::PushStyleColor(ImGuiCol_Text, GetColors().mutedInk);
@@ -147,7 +156,7 @@ namespace pixelpack::gui
                         break;
                     }
 
-                    DrawCell(order, item, ImVec2 {rowStart.x + static_cast<float>(column) * (cellW + kCellGap), rowStart.y}, cellW, selection, images, scales);
+                    DrawCell(order, item, ImVec2 {rowStart.x + static_cast<float>(column) * (cellW + kCellGap), rowStart.y}, cellW, selection, images, doc.GetSettings());
                 }
 
                 ImGui::SetCursorScreenPos(ImVec2 {rowStart.x, rowStart.y + kCellH + kCellGap});
