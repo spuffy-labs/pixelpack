@@ -75,6 +75,7 @@ namespace pixelpack::gui
         case Command::removeFolder: return AskFolderRemoval();
         case Command::toggleTheme: return ToggleTheme(preferences);
         case Command::toggleDisabled: return ToggleDisabled(doc, GetDisableTargets());
+        case Command::undoDisabled: return doc.UndoDisabled();
         }
 
         std::unreachable();

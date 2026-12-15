@@ -12,6 +12,7 @@ namespace pixelpack::gui
         constexpr auto kSpinnerRadiusRatio {0.4F};
         constexpr auto kSpinnerGap {14.0F};
         constexpr auto kReadoutGap {24.0F};
+        constexpr auto kUndoGap {12.0F};
 
         [[nodiscard]] double ComputeOccupancy(const BuiltAtlas &built) noexcept
         {
@@ -30,6 +31,24 @@ namespace pixelpack::gui
             }
 
             return 100.0 * static_cast<double>(used) / static_cast<double>(pixels);
+        }
+
+        [[nodiscard]] bool DrawUndoLink(const float height)
+        {
+            const auto textSize {ImGui::CalcTextSize("Undo")};
+
+            ImGui::SameLine(0.0F, kUndoGap);
+            ImGui::SetCursorPosY((height - textSize.y) / 2.0F);
+
+            const auto isPressed {ImGui::InvisibleButton("##undo", textSize)};
+            const auto min {ImGui::GetItemRectMin()};
+            const auto color {ImGui::GetColorU32(ImGui::IsItemHovered() ? GetColors().overprint : GetColors().pinkInk)};
+            auto *const drawList {ImGui::GetWindowDrawList()};
+
+            drawList->AddText(min, color, "Undo");
+            drawList->AddLine(ImVec2 {min.x, min.y + textSize.y}, ImVec2 {min.x + textSize.x, min.y + textSize.y}, color);
+            ImGui::SetItemTooltip("Restore the sprites as they were before this change");
+            return isPressed;
         }
 
         [[nodiscard]] std::string FormatReadout(const Document &doc)
@@ -65,9 +84,10 @@ namespace pixelpack::gui
         }
     }
 
-    void DrawStatusBar(const ImRect &rect, const Document &doc)
+    Command DrawStatusBar(const ImRect &rect, const Document &doc)
     {
         const auto height {rect.GetHeight()};
+        auto command {Command::none};
 
         if (BeginPane("##statusBar", rect, kBarPadding, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
         {
@@ -78,6 +98,11 @@ namespace pixelpack::gui
 
             ImGui::PushFont(GetFonts().strong, kTextSize);
             DrawStatusText(doc.GetStatus(), height);
+
+            if (doc.CanUndoDisabled() && DrawUndoLink(height))
+            {
+                command = Command::undoDisabled;
+            }
 
             if (!info.empty())
             {
@@ -97,5 +122,6 @@ namespace pixelpack::gui
         }
 
         EndPane();
+        return command;
     }
 }
