@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 
 - The menu next to **Find sprites by name** shows only the disabled, scaled or 9-slice sprites, so they are easy to find in nested folders and select together.
