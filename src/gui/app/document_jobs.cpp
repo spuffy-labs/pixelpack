@@ -110,8 +110,9 @@ namespace pixelpack::gui
     {
         const auto isCurrent {snapshot.generation == scanGeneration};
         const auto isNew {appliedGeneration != scanGeneration};
+        const auto hasChanged {snapshot.fingerprint != fingerprint};
 
-        if (!isCurrent || (!isNew && snapshot.fingerprint == fingerprint))
+        if (!isCurrent || (!isNew && !hasChanged))
         {
             return;
         }
@@ -121,8 +122,8 @@ namespace pixelpack::gui
         scans = std::move(snapshot.scans);
         folders = std::move(snapshot.folders);
         spritePaths = std::move(snapshot.spritePaths);
+        shouldPack = shouldPack || hasChanged;
         ++filesRevision;
-        shouldPack = true;
     }
 
     void Document::StartPack()

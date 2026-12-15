@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A chain button between Max width and Max height links the two values: while it is on, choosing one also sets the other to the same size. The app remembers whether it is on.
 
+### Fixed
+
+- Saving a project no longer packs the atlas again, so exporting right after saving starts at once instead of waiting for the atlas to be generated. Saving the project to another folder reads the smart folders again, but packs only if the images changed.
+
 ## [0.1.2] - 2026-12-11
 
 ### Fixed

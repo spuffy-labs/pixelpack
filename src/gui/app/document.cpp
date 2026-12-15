@@ -69,6 +69,7 @@ namespace pixelpack::gui
     bool Document::SaveTo(const std::filesystem::path &path)
     {
         const auto previousPath {projectPath};
+        const auto previousOutput {settings.output};
         const auto target {Normalize(path)};
         projectPath = target;
         SyncOutput();
@@ -82,8 +83,12 @@ namespace pixelpack::gui
         }
 
         isDirty = false;
-        shouldPack = true;
-        RefreshFolders();
+
+        if (settings.output != previousOutput)
+        {
+            RefreshFolders();
+        }
+
         SetStatus(std::format("Saved {}", ConvertToUtf8(target)), false);
         return true;
     }
