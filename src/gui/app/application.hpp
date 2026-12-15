@@ -18,6 +18,7 @@
 #include "gui/shell/popups.hpp"
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,7 @@ namespace pixelpack::gui
         };
 
         [[nodiscard]] std::filesystem::path GetStartDir() const;
+        [[nodiscard]] std::span<const std::filesystem::path> GetDisableTargets() const;
         void HandleInput();
         void DrawPanes(const PaneRects &rects);
         void DrawPopups();

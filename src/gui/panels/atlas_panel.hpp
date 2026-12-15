@@ -10,6 +10,7 @@
 #include <imgui_internal.h>
 #include <cstddef>
 #include <deque>
+#include <filesystem>
 #include <optional>
 
 namespace pixelpack::gui
@@ -18,6 +19,7 @@ namespace pixelpack::gui
     {
     public:
 
+        [[nodiscard]] const std::optional<std::filesystem::path> &GetHoveredPath() const noexcept;
         [[nodiscard]] Command Draw(const ImRect &rect, const Document &doc, Selection &selection);
         void Sync(const Document &doc);
 
@@ -45,6 +47,7 @@ namespace pixelpack::gui
         bool shouldShowOutlines {true};
         bool isPanMode {false};
         bool isPanning {false};
+        std::optional<std::filesystem::path> hoveredPath {};
         std::deque<GlTexture> previews {};
     };
 }

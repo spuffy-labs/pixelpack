@@ -259,7 +259,7 @@ namespace pixelpack::gui
                 {"Shift + drag a 9-slice guide", "Move the opposite guide too"},
                 {"Ctrl / Shift + click", "Add to the selection / select a range of the list"},
                 {"Ctrl+A", "Select every sprite shown (Sprites view)"},
-                {"Ctrl+D", "Disable or enable the selected sprites and folders"},
+                {"Ctrl+D", "Disable or enable the selection, or the sprite under the mouse (Atlas view)"},
                 {"Esc", "Clear the selection"},
                 {"F1", "This list"}
             }};

@@ -2,6 +2,7 @@
 #include "gui/app/preferences.hpp"
 #include "core/utf8.hpp"
 #include <algorithm>
+#include <span>
 #include <utility>
 
 namespace pixelpack::gui
@@ -15,9 +16,8 @@ namespace pixelpack::gui
             SavePreferences(preferences);
         }
 
-        void ToggleDisabled(Document &doc, const Selection &selection)
+        void ToggleDisabled(Document &doc, const std::span<const std::filesystem::path> paths)
         {
-            const auto paths {selection.GetPaths()};
             const auto IsDisabled = [&doc](const auto &path)
             {
                 return IsSpriteDisabled(doc.GetSettings().disabledSprites, path);
@@ -34,6 +34,17 @@ namespace pixelpack::gui
             ImGui::SetClipboardText(std::string {kRepositoryUrl}.c_str());
             doc.SetStatus("Link copied to the clipboard", false);
         }
+    }
+
+    std::span<const std::filesystem::path> Application::GetDisableTargets() const
+    {
+        if (view != View::atlas)
+        {
+            return selection.GetPaths();
+        }
+
+        const auto &hovered {atlasPanel.GetHoveredPath()};
+        return hovered ? std::span {&*hovered, 1} : std::span<const std::filesystem::path> {};
     }
 
     void Application::Dispatch(const Command command)
@@ -63,8 +74,10 @@ namespace pixelpack::gui
         case Command::showSlices: view = View::slices; return;
         case Command::removeFolder: return AskFolderRemoval();
         case Command::toggleTheme: return ToggleTheme(preferences);
-        case Command::toggleDisabled: return ToggleDisabled(doc, selection);
+        case Command::toggleDisabled: return ToggleDisabled(doc, GetDisableTargets());
         }
+
+        std::unreachable();
     }
 
     void Application::RunGuarded(const Command command, const std::filesystem::path &path)

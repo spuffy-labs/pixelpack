@@ -46,9 +46,15 @@ namespace pixelpack::gui
         }
     }
 
+    const std::optional<std::filesystem::path> &AtlasPanel::GetHoveredPath() const noexcept
+    {
+        return hoveredPath;
+    }
+
     Command AtlasPanel::Draw(const ImRect &rect, const Document &doc, Selection &selection)
     {
         auto command {Command::none};
+        hoveredPath.reset();
 
         if (BeginPane("##atlas", rect, kPanePadding, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse))
         {
@@ -127,6 +133,11 @@ namespace pixelpack::gui
         const auto base {ImVec2 {ImGui::GetCursorScreenPos().x + 1.0F + inset, ImGui::GetCursorScreenPos().y + 1.0F}};
         const auto hovered {DrawSheets(built, flow, base, headerH)};
         auto command {Command::none};
+
+        if (hovered)
+        {
+            hoveredPath = built.sprites[hovered->idx].path;
+        }
 
         if (hovered && !isPanMode && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
         {
