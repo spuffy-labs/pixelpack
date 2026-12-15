@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>The texture atlas packer that gets out of your way.</strong><br>
-  Drop in your sprites. Get a tight atlas for your engine. Same result, every time.
+  <strong>A simple, reliable texture atlas packer for game developers.</strong><br>
+  Turn a folder of sprites into a tidy atlas, ready to drop into your engine.
 </p>
 
 <p align="center">
