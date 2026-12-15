@@ -16,7 +16,7 @@
 - The atlas is repacked as soon as the settings change, or the files change on disk.
 - The × on a folder row removes it from the project after a confirmation; the files stay on disk.
 - Type in **Find sprites by name** to list the matching sprites without the folder structure. **Select all** (or Ctrl+A) selects them, for example every `_60` sprite to give them the same scale.
-- The menu next to the search shows only the **Disabled**, **Scaled** or **9-slice** sprites, whether the setting is their own or comes from a folder. It works with the search, and a 9-slice counts even when the data format cannot describe it. To enable every disabled sprite again, choose **Disabled**, **Select all**, then Ctrl+D.
+- The menu next to the search shows only the **Disabled**, **Scaled** or **9-slice** sprites, whether the setting is their own or comes from a folder. It works with the search, and while either is in use the number next to each smart folder counts its matching sprites, and smart folders with none are hidden. A 9-slice counts even when the data format cannot describe it. To enable every disabled sprite again, choose **Disabled**, **Select all**, then Ctrl+D.
 - Rows show their settings: the scale (`×0.5`), `9-slice` and `off` for disabled sprites, in pink when the row sets them itself and in grey when they come from a folder. Folders show only their own settings, and a closed folder also counts the sprites inside with one, such as `2 off`. Disabled sprites and folders are dimmed.
 
 ## Atlas view

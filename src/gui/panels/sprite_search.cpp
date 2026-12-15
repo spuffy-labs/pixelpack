@@ -22,6 +22,23 @@ namespace pixelpack::gui
         }
     }
 
+    std::size_t CountMatches(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix)
+    {
+        const auto IsFileMatch = [&filter, &dir, &prefix](const auto &file)
+        {
+            return IsMatch(filter, dir / ConvertFromUtf8(file), prefix + file);
+        };
+
+        auto count {static_cast<std::size_t>(std::ranges::count_if(tree.files, IsFileMatch))};
+
+        for (const auto &folder : tree.folders)
+        {
+            count += CountMatches(filter, folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/');
+        }
+
+        return count;
+    }
+
     bool HasProperty(const ProjectSettings &settings, const std::filesystem::path &path, const SpriteProperty property)
     {
         switch (property)
@@ -39,21 +56,6 @@ namespace pixelpack::gui
     {
         return ConvertToLowercase(relative).contains(filter.text)
             && HasProperty(filter.settings, path, filter.property);
-    }
-
-    bool HasMatch(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix)
-    {
-        const auto IsFileMatch = [&filter, &dir, &prefix](const auto &file)
-        {
-            return IsMatch(filter, dir / ConvertFromUtf8(file), prefix + file);
-        };
-
-        const auto HasFolderMatch = [&filter, &dir, &prefix](const auto &folder)
-        {
-            return HasMatch(filter, folder, dir / ConvertFromUtf8(folder.name), prefix + folder.name + '/');
-        };
-
-        return std::ranges::any_of(tree.files, IsFileMatch) || std::ranges::any_of(tree.folders, HasFolderMatch);
     }
 
     RuleCounts CountRules(const ProjectSettings &settings, const FileTree &tree, const std::filesystem::path &dir, std::map<std::filesystem::path, RuleCounts> &counts)

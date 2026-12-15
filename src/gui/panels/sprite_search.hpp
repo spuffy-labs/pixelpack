@@ -48,9 +48,9 @@ namespace pixelpack::gui
         std::size_t sliced {0};
     };
 
+    [[nodiscard]] std::size_t CountMatches(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix);
     [[nodiscard]] bool HasProperty(const ProjectSettings &settings, const std::filesystem::path &path, const SpriteProperty property);
     [[nodiscard]] bool IsMatch(const SpriteFilter &filter, const std::filesystem::path &path, const std::string &relative);
-    [[nodiscard]] bool HasMatch(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix);
     [[nodiscard]] RuleCounts CountRules(const ProjectSettings &settings, const FileTree &tree, const std::filesystem::path &dir, std::map<std::filesystem::path, RuleCounts> &counts);
     [[nodiscard]] std::string ConvertToLowercase(const std::string_view text);
     void CollectMatches(const SpriteFilter &filter, const FileTree &tree, const std::filesystem::path &dir, const std::string &prefix, std::vector<std::filesystem::path> &matches);

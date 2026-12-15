@@ -166,7 +166,7 @@ namespace pixelpack::gui
     void FoldersPanel::DrawSearch()
     {
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - kPropertyComboW - kSearchGap);
-        ImGui::InputTextWithHint("##find", "Find sprites by name", &filter);
+        ImGui::InputTextWithHint("##find", "Find by name", &filter);
         ImGui::SameLine(0.0F, kSearchGap);
         ImGui::SetNextItemWidth(-FLT_MIN);
 
