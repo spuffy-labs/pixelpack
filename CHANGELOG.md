@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Saving a project no longer packs the atlas again, so exporting right after saving starts at once instead of waiting for the atlas to be generated. Saving the project to another folder reads the smart folders again, but packs only if the images changed.
+- The app no longer replaces the `output` of a project with `atlas` when it opens it, so a project made for the command line keeps exporting to the same place after it is saved from the app.
+
+### Changed
+
+- Exporting a project that was never saved asks to save it with a dialog that says why: the atlas is written next to the project.
 
 ## [0.1.2] - 2026-12-11
 

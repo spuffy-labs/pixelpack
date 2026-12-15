@@ -82,6 +82,9 @@ namespace pixelpack::gui
         pendingCommand = then;
         pendingPath = path;
         prompt = Prompt::saveProject;
-        AreDialogsAvailable() ? dialog.PickProjectToSave(suggested) : popups.AskPath(ConvertToUtf8(suggested));
+        
+        AreDialogsAvailable() 
+            ? dialog.PickProjectToSave(then == Command::exportAtlas ? "Save the project to export: the atlas is written next to it" : "Save the project", suggested)
+            : popups.AskPath(ConvertToUtf8(suggested));
     }
 }

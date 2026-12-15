@@ -22,6 +22,18 @@ namespace pixelpack::gui
             auto result {std::filesystem::absolute(path).lexically_normal()};
             return result.has_filename() ? result : result.parent_path();
         }
+
+        [[nodiscard]] std::filesystem::path MoveOutput(const std::filesystem::path &output, const std::optional<std::filesystem::path> &previousPath, const std::filesystem::path &target)
+        {
+            if (output.empty() || !previousPath)
+            {
+                return target.parent_path() / kOutputName;
+            }
+
+            return output.parent_path() == previousPath->parent_path()
+                ? target.parent_path() / output.filename()
+                : output;
+        }
     }
 
     Document::~Document()
@@ -56,9 +68,9 @@ namespace pixelpack::gui
         }
 
         settings = std::move(*loaded);
+        settings.output = Normalize(settings.output);
         projectPath = Normalize(path);
         DiscardAtlas();
-        SyncOutput();
         isDirty = false;
         shouldPack = true;
         ResetFolders();
@@ -72,12 +84,12 @@ namespace pixelpack::gui
         const auto previousOutput {settings.output};
         const auto target {Normalize(path)};
         projectPath = target;
-        SyncOutput();
+        settings.output = MoveOutput(previousOutput, previousPath, target);
 
         if (const auto saved {SaveProject(target, settings)}; !saved) [[unlikely]]
         {
             projectPath = previousPath;
-            SyncOutput();
+            settings.output = previousOutput;
             SetStatus(saved.error(), true);
             return false;
         }
@@ -219,10 +231,5 @@ namespace pixelpack::gui
     {
         isDirty = true;
         shouldPack = shouldPack || shouldRepack;
-    }
-
-    void Document::SyncOutput()
-    {
-        settings.output = projectPath ? projectPath->parent_path() / kOutputName : std::filesystem::path {};
     }
 }

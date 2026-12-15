@@ -5,7 +5,7 @@
 ## Projects and export
 
 - **New / Open / Save / Save as** in the top bar (or Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S) work on `.pixp` files. The full menu opens from the **PixelPack** wordmark. Drop a `.pixp` file on the window to open it.
-- **Export** (Ctrl+E) writes the atlas (`atlas.png`, or the chosen texture format) and its data next to the project file: `atlas.json`, `atlas.xml`, `atlas.plist`, `atlas.atlas` or the `atlas/` folder, as the **Data format** in the Data section says. See [Data formats](data-formats.md).
+- **Export** (Ctrl+E) writes the atlas (`atlas.png`, or the chosen texture format) and its data next to the project file: `atlas.json`, `atlas.xml`, `atlas.plist`, `atlas.atlas` or the `atlas/` folder, as the **Data format** in the Data section says. A project that sets its own `output` is exported there instead. An unsaved project is saved first, so the atlas has a folder to go to. See [Data formats](data-formats.md).
 - Settings the data format cannot describe are dimmed, with a note that says how PixelPack packs instead.
 - The moon button next to **Export** (or **Dark mode** in the menu) switches to dark paper. The choice is saved in `preferences.toml`, in `~/.config/pixelpack/` on Linux (or `$XDG_CONFIG_HOME/pixelpack/`) and in `%APPDATA%\PixelPack\` on Windows.
 - On Linux the file dialogs need `zenity` (or `kdialog`) at runtime; without it the app asks you to type the path.

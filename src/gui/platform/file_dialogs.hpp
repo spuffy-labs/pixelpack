@@ -26,7 +26,7 @@ namespace pixelpack::gui
         [[nodiscard]] Pick Poll();
         void PickFolder(const std::string &title, const std::filesystem::path &start);
         void PickProjectToOpen(const std::filesystem::path &start);
-        void PickProjectToSave(const std::filesystem::path &suggested);
+        void PickProjectToSave(const std::string &title, const std::filesystem::path &suggested);
 
     private:
 

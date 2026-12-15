@@ -91,9 +91,9 @@ namespace pixelpack::gui
         impl->open = std::make_unique<pfd::open_file>("Open a project", ConvertToUtf8(start), std::vector<std::string> {"PixelPack projects", "*.pixp", "All files", "*"});
     }
 
-    void FileDialog::PickProjectToSave(const std::filesystem::path &suggested)
+    void FileDialog::PickProjectToSave(const std::string &title, const std::filesystem::path &suggested)
     {
-        impl->save = std::make_unique<pfd::save_file>("Save the project", ConvertToUtf8(suggested), std::vector<std::string> {"PixelPack projects", "*.pixp"});
+        impl->save = std::make_unique<pfd::save_file>(title, ConvertToUtf8(suggested), std::vector<std::string> {"PixelPack projects", "*.pixp"});
     }
 
     bool AreDialogsAvailable()

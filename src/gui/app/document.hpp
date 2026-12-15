@@ -92,7 +92,6 @@ namespace pixelpack::gui
 
         [[nodiscard]] bool IsScanPending() const noexcept;
         void MarkEdited(const bool shouldRepack);
-        void SyncOutput();
         void ResetFolders();
         void UpdateScan();
         void StartScan();
