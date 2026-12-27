@@ -1,6 +1,7 @@
 #include "gui/app/application.hpp"
 #include "gui/app/preferences.hpp"
 #include "core/utf8.hpp"
+#include "gui/platform/links.hpp"
 #include <algorithm>
 #include <span>
 #include <utility>
@@ -31,8 +32,19 @@ namespace pixelpack::gui
 
         void CopyRepositoryLink(Document &doc)
         {
-            ImGui::SetClipboardText(std::string {kRepositoryUrl}.c_str());
+            ImGui::SetClipboardText(GetLinkUrl(Link::repository));
             doc.SetStatus("Link copied to the clipboard", false);
+        }
+
+        void FollowLink(Document &doc, const Link link)
+        {
+            if (OpenLink(link))
+            {
+                return;
+            }
+
+            ImGui::SetClipboardText(GetLinkUrl(link));
+            doc.SetStatus("Cannot open the browser, the link was copied to the clipboard", true);
         }
     }
 
@@ -67,6 +79,10 @@ namespace pixelpack::gui
         case Command::refreshFolders: return doc.CheckDisk();
         case Command::showShortcuts: return popups.Open(Popups::Kind::shortcuts);
         case Command::showAbout: return popups.Open(Popups::Kind::about);
+        case Command::showCredits: return popups.Open(Popups::Kind::credits);
+        case Command::checkUpdates: return updateCheck.Start();
+        case Command::openReleases: return FollowLink(doc, Link::releases);
+        case Command::openSupport: return FollowLink(doc, Link::support);
         case Command::copyLink: return CopyRepositoryLink(doc);
         case Command::resetLayout: shouldResetLayout = true; return;
         case Command::showAtlas: view = View::atlas; return;

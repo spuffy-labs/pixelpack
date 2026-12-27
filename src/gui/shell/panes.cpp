@@ -8,6 +8,7 @@ namespace pixelpack::gui
     {
         constexpr auto kTopBarHeight {82.0F};
         constexpr auto kStatusHeight {52.0F};
+        constexpr auto kInfoHeight {30.0F};
         constexpr auto kDefaultFoldersShare {0.21F};
         constexpr auto kDefaultSettingsShare {0.2F};
         constexpr auto kMinFoldersWidth {240.0F};
@@ -85,7 +86,8 @@ namespace pixelpack::gui
             settingsShare = settingsW / width;
         }
 
-        const auto bodyBottom {std::max(bodyTop, max.y - kStatusHeight)};
+        const auto bodyBottom {std::max(bodyTop, max.y - kStatusHeight - kInfoHeight)};
+        const auto infoTop {std::max(bodyBottom, max.y - kInfoHeight)};
 
         return PaneRects
         {
@@ -93,7 +95,8 @@ namespace pixelpack::gui
             .folders = ImRect {ImVec2 {min.x, bodyTop}, ImVec2 {min.x + foldersW, bodyBottom}},
             .atlas = ImRect {ImVec2 {min.x + foldersW, bodyTop}, ImVec2 {max.x - settingsW, bodyBottom}},
             .settings = ImRect {ImVec2 {max.x - settingsW, bodyTop}, ImVec2 {max.x, bodyBottom}},
-            .status = ImRect {ImVec2 {min.x, bodyBottom}, max}
+            .status = ImRect {ImVec2 {min.x, bodyBottom}, ImVec2 {max.x, infoTop}},
+            .info = ImRect {ImVec2 {min.x, infoTop}, max}
         };
     }
 
@@ -106,6 +109,7 @@ namespace pixelpack::gui
 
         drawList->AddLine(ImVec2 {rects.top.Min.x, rects.top.Max.y}, ImVec2 {rects.top.Max.x, rects.top.Max.y}, color, kThickRuleWidth);
         drawList->AddLine(ImVec2 {rects.status.Min.x, rects.status.Min.y}, ImVec2 {rects.status.Max.x, rects.status.Min.y}, color, kThickRuleWidth);
+        drawList->AddLine(rects.info.Min, ImVec2 {rects.info.Max.x, rects.info.Min.y}, color);
         drawList->AddLine(ImVec2 {rects.atlas.Min.x, body.Min.y}, ImVec2 {rects.atlas.Min.x, body.Max.y}, color);
         drawList->AddLine(ImVec2 {rects.atlas.Max.x, body.Min.y}, ImVec2 {rects.atlas.Max.x, body.Max.y}, color);
 

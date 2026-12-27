@@ -12,6 +12,7 @@ namespace pixelpack::gui
         ImRect atlas {};
         ImRect settings {};
         ImRect status {};
+        ImRect info {};
     };
 
     class Panes

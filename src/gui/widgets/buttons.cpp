@@ -128,6 +128,19 @@ namespace pixelpack::gui
         return isPressed;
     }
 
+    bool DrawLink(const char *const label)
+    {
+        const auto textSize {ImGui::CalcTextSize(label)};
+        const auto isPressed {ImGui::InvisibleButton(label, textSize)};
+        const auto min {ImGui::GetItemRectMin()};
+        const auto color {ImGui::GetColorU32(ImGui::IsItemHovered() ? GetColors().overprint : GetColors().pinkInk)};
+        auto *const drawList {ImGui::GetWindowDrawList()};
+
+        drawList->AddText(min, color, label);
+        drawList->AddLine(ImVec2 {min.x, min.y + textSize.y}, ImVec2 {min.x + textSize.x, min.y + textSize.y}, color);
+        return isPressed;
+    }
+
     bool DrawCrossButton(const char *const id, const float size)
     {
         const auto isPressed {ImGui::InvisibleButton(id, ImVec2 {size, size})};

@@ -70,6 +70,7 @@ if(PIXELPACK_BUILD_GUI)
         gui/app/preferences.cpp
         gui/app/selection.cpp
         gui/app/sprite_images.cpp
+        gui/app/update_check.cpp
         gui/main.cpp
         gui/panels/atlas_panel.cpp
         gui/panels/copy_finder.cpp
@@ -90,6 +91,9 @@ if(PIXELPACK_BUILD_GUI)
         gui/panels/toggle_buttons.cpp
         gui/platform/file_dialogs.cpp
         gui/platform/gl_texture.cpp
+        gui/platform/links.cpp
+        gui/platform/release_feed.cpp
+        gui/shell/info_bar.cpp
         gui/shell/menus.cpp
         gui/shell/panes.cpp
         gui/shell/popups.cpp
@@ -123,6 +127,7 @@ if(PIXELPACK_BUILD_GUI)
 
     if(WIN32)
         target_sources(pixelpack-gui PRIVATE gui/assets/icon/pixelpack.rc)
+        target_link_libraries(pixelpack-gui PRIVATE winhttp)
         target_link_options(pixelpack-gui PRIVATE "LINKER:/ENTRY:mainCRTStartup")
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_link_options(pixelpack-gui PRIVATE -static-libstdc++ -static-libgcc)

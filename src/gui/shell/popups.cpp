@@ -1,5 +1,6 @@
 #include "gui/shell/popups.hpp"
 #include "core/version.hpp"
+#include "gui/platform/links.hpp"
 #include "gui/widgets/theme.hpp"
 #include "gui/widgets/widgets.hpp"
 #include <imgui_stdlib.h>
@@ -33,6 +34,7 @@ namespace pixelpack::gui
             case Popups::Kind::unsaved: return "Unsaved changes";
             case Popups::Kind::path: return "Enter a path";
             case Popups::Kind::about: return "About PixelPack";
+            case Popups::Kind::credits: return "Credits";
             case Popups::Kind::shortcuts: return "Keyboard shortcuts";
             case Popups::Kind::waiting: return "Waiting";
             case Popups::Kind::exporting: return "Exporting";
@@ -223,15 +225,68 @@ namespace pixelpack::gui
             ImGui::Text("Version %s", std::string {GetVersion()}.c_str());
             ImGui::TextUnformatted("Open-source texture atlas packer.");
             ImGui::TextUnformatted("Released under the MIT License.");
-            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(GetColors().blue), "%s", std::string {kRepositoryUrl}.c_str());
+            ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(GetColors().blue), "%s", GetLinkUrl(Link::repository));
             ImGui::Spacing();
 
             if (DrawActionButton("Copy link"))
             {
-                ImGui::SetClipboardText(std::string {kRepositoryUrl}.c_str());
+                ImGui::SetClipboardText(GetLinkUrl(Link::repository));
             }
 
             ImGui::SameLine();
+
+            if (DrawActionButton("Close"))
+            {
+                ImGui::CloseCurrentPopup();
+            }
+
+            EndModal();
+        }
+
+        void DrawCredits()
+        {
+            constexpr std::array<std::array<const char *, 3>, 9> kCredits
+            {{
+                {"Dear ImGui", "Interface", "MIT"},
+                {"GLFW", "Window and input", "zlib"},
+                {"Portable File Dialogs", "File dialogs", "WTFPL"},
+                {"stb", "Images and rectangle packing", "MIT"},
+                {"JSON for Modern C++", "Data files", "MIT"},
+                {"toml++", "Project files", "MIT"},
+                {"CLI11", "Command line", "BSD 3-Clause"},
+                {"Barlow", "Interface font", "SIL OFL 1.1"},
+                {"Black Han Sans", "Wordmark font", "SIL OFL 1.1"}
+            }};
+
+            if (!BeginModal(Popups::Kind::credits, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                return;
+            }
+
+            ImGui::TextUnformatted("PixelPack is made by Spuffy, with the help of these open-source projects:");
+            ImGui::Spacing();
+
+            if (ImGui::BeginTable("credits", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV))
+            {
+                for (const auto &credit : kCredits)
+                {
+                    ImGui::TableNextRow();
+
+                    for (const auto *const text : credit)
+                    {
+                        ImGui::TableNextColumn();
+                        ImGui::TextUnformatted(text);
+                    }
+                }
+
+                ImGui::EndTable();
+            }
+
+            ImGui::Spacing();
+            ImGui::PushStyleColor(ImGuiCol_Text, GetColors().mutedInk);
+            ImGui::TextUnformatted("The full licenses are in the licenses folder of the download.");
+            ImGui::PopStyleColor();
+            ImGui::Spacing();
 
             if (DrawActionButton("Close"))
             {
@@ -321,6 +376,7 @@ namespace pixelpack::gui
         DrawWaiting(isWaiting);
         DrawExporting(exporting);
         DrawAbout();
+        DrawCredits();
         DrawShortcuts();
         return result;
     }
