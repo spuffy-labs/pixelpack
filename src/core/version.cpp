@@ -64,7 +64,7 @@ namespace pixelpack
 
     std::expected<std::string, std::string> ParseReleaseVersion(const std::string_view json)
     {
-        const auto release {nlohmann::json::parse(json, nullptr, false)};
+        const auto release = nlohmann::json::parse(json, nullptr, false);
         const auto tag {release.is_object() ? release.find(kTagKey) : release.end()};
 
         if (tag == release.end() || !tag->is_string())
