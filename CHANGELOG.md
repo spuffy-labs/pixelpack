@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A thin bar at the bottom of the app shows the version, checks whether a newer one is available, lists the credits and links to the page to support the project. The app asks GitHub for the latest release only when you click **Check for updates**, and it never downloads or installs anything.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

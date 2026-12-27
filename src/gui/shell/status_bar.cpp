@@ -35,18 +35,10 @@ namespace pixelpack::gui
 
         [[nodiscard]] bool DrawUndoLink(const float height)
         {
-            const auto textSize {ImGui::CalcTextSize("Undo")};
-
             ImGui::SameLine(0.0F, kUndoGap);
-            ImGui::SetCursorPosY((height - textSize.y) / 2.0F);
+            ImGui::SetCursorPosY((height - ImGui::GetFontSize()) / 2.0F);
 
-            const auto isPressed {ImGui::InvisibleButton("##undo", textSize)};
-            const auto min {ImGui::GetItemRectMin()};
-            const auto color {ImGui::GetColorU32(ImGui::IsItemHovered() ? GetColors().overprint : GetColors().pinkInk)};
-            auto *const drawList {ImGui::GetWindowDrawList()};
-
-            drawList->AddText(min, color, "Undo");
-            drawList->AddLine(ImVec2 {min.x, min.y + textSize.y}, ImVec2 {min.x + textSize.x, min.y + textSize.y}, color);
+            const auto isPressed {DrawLink("Undo")};
             ImGui::SetItemTooltip("Restore the sprites as they were before this change");
             return isPressed;
         }

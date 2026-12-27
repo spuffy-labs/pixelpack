@@ -1,5 +1,6 @@
 #include "gui/app/application.hpp"
 #include "core/utf8.hpp"
+#include "gui/shell/info_bar.hpp"
 #include "gui/shell/menus.hpp"
 #include "gui/shell/status_bar.hpp"
 #include "gui/shell/top_bar.hpp"
@@ -55,12 +56,14 @@ namespace pixelpack::gui
             FinishPrompt(std::exchange(prompt, Prompt::none), pick.path);
         }
 
+        updateCheck.Update();
         HandleInput();
         DrawPaper(paper);
 
         const auto rects {panes.Arrange(std::exchange(shouldResetLayout, false))};
         DrawPanes(rects);
         Dispatch(DrawStatusBar(rects.status, doc));
+        Dispatch(DrawInfoBar(rects.info, updateCheck));
         panes.DrawRules(rects);
         DrawPopups();
         doc.Update();

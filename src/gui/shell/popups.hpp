@@ -7,8 +7,6 @@
 
 namespace pixelpack::gui
 {
-    inline constexpr auto kRepositoryUrl {"https://github.com/spuffy-labs/pixelpack"};
-
     class Popups
     {
     public:
@@ -18,6 +16,7 @@ namespace pixelpack::gui
             unsaved,
             path,
             about,
+            credits,
             shortcuts,
             waiting,
             exporting,

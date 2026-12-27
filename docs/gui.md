@@ -10,6 +10,14 @@
 - The moon button next to **Export** (or **Dark mode** in the menu) switches to dark paper. The choice is saved in `preferences.toml`, in `~/.config/pixelpack/` on Linux (or `$XDG_CONFIG_HOME/pixelpack/`) and in `%APPDATA%\PixelPack\` on Windows.
 - On Linux the file dialogs need `zenity` (or `kdialog`) at runtime; without it the app asks you to type the path.
 
+## Version, updates and credits
+
+The thin bar at the bottom of the window shows the version of the app.
+
+- **Check for updates** asks GitHub for the latest release and says whether a newer one is available; click the result to open its download page. PixelPack connects only when you click, and never downloads or installs anything. On Linux the check needs `curl`.
+- **Credits** lists the open-source projects PixelPack is built with, and their licenses.
+- **Support PixelPack** opens the page to buy the author a coffee. If no browser can be opened, the link is copied to the clipboard instead.
+
 ## Smart folders
 
 - Click **Add folder** to add a smart folder, or drop folders on the window. Each smart folder shows its images and subfolders as a tree.

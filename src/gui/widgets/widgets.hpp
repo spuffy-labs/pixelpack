@@ -18,6 +18,7 @@ namespace pixelpack::gui
     [[nodiscard]] bool DrawAddFolderButton(const ImVec2 size);
     [[nodiscard]] bool DrawPinkButton(const char *const label, const char *const hint, const ImVec2 size);
     [[nodiscard]] bool DrawTextButton(const char *const label);
+    [[nodiscard]] bool DrawLink(const char *const label);
     [[nodiscard]] bool DrawCrossButton(const char *const id, const float size);
     [[nodiscard]] bool DrawStepButton(const char *const id, const bool isPlus, const ImVec2 size);
     [[nodiscard]] bool DrawGlyphToggle(const char *const id, const ImVec2 size, bool &isOn, const GlyphDrawer DrawGlyph);

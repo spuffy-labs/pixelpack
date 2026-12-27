@@ -5,6 +5,7 @@
 #include "gui/app/preferences.hpp"
 #include "gui/app/selection.hpp"
 #include "gui/app/sprite_images.hpp"
+#include "gui/app/update_check.hpp"
 #include "gui/app/view.hpp"
 #include "gui/panels/atlas_panel.hpp"
 #include "gui/panels/folders_panel.hpp"
@@ -82,6 +83,7 @@ namespace pixelpack::gui
         Panes panes {};
         GlTexture paper {};
         FileDialog dialog {};
+        UpdateCheck updateCheck {};
         Command pendingCommand {Command::none};
         std::filesystem::path pendingPath {};
         std::filesystem::path folderToRemove {};
